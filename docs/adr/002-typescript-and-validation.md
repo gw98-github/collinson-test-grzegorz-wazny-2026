@@ -1,0 +1,24 @@
+# ADR 002: TypeScript strict mode and Zod
+
+**Status:** Accepted
+
+## Context
+
+The assessment must be TypeScript. Runtime validation is needed for config and future GraphQL arguments without duplicating types.
+
+## Decision
+
+- **TypeScript `strict: true`** in `tsconfig.json`; production build via `tsconfig.build.json` → `dist/`.
+- **Zod** for:
+  - Environment variables (`src/config/env.ts`).
+  - Request/query inputs when using Fastify routes or validated payloads.
+- **fastify-type-provider-zod** on **encapsulated route plugins** (not the root app): global Zod serializers break Mercurius `/graphql` response schemas.
+- Prefer **`import type`** for type-only imports (ESLint enforced).
+- Avoid `any`; use `unknown` and narrow when needed.
+
+GraphQL scalar validation may use Zod in resolver boundaries or dedicated mappers; do not maintain parallel hand-written types that drift from schemas.
+
+## Consequences
+
+- Invalid configuration fails fast at startup.
+- Slight verbosity for Zod schemas pays off in inferred types and consistent errors.

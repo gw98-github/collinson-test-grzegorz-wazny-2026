@@ -11,6 +11,11 @@ description: >-
 
 Any task in the `activity-weather-api` repository (implementation, docs, tooling, fixes).
 
+## Git
+
+- **Do not** `git push`, merge, or open/merge PRs unless the user explicitly asks.
+- The user pushes and merges manually.
+
 ## Before coding
 
 1. Read relevant files in `docs/business/` — assignment requirements, not assumptions.
@@ -25,18 +30,22 @@ Any task in the `activity-weather-api` repository (implementation, docs, tooling
 
 ## After each user prompt (required)
 
-Append a new section to **`HISTORY.md`** at the project root. Do not edit prior entries.
-
-Maintain a **Table of Contents** at the top of `HISTORY.md` (links to each `##` entry).
-
-Use this shape for new entries (append only; do not edit prior summaries):
+Append to **`HISTORY.md`**. Maintain the **Table of Contents** at the top. Do not edit prior entry summaries or prompts.
 
 ```markdown
+---
+
 ## <Short step name>
 
-\`\`\`
+<details>
+
+<summary>Prompt</summary>
+
+```` (four backticks if the prompt itself contains triple backticks)
 <complete original user prompt, verbatim>
-\`\`\`
+````
+
+</details>
 
 **Summary:** 2–3 sentences on what was done or decided.
 ```

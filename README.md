@@ -2,7 +2,7 @@
 
 Backend service for the Senior / Lead Engineer take-home exercise: given a city or town, rank how suitable the next 7 days are for skiing, surfing, and indoor/outdoor sightseeing using persisted Open-Meteo weather data. **GraphQL** API on **Node.js** and **TypeScript**.
 
-This repository is scaffolded only; business features are not implemented yet.
+MVP: **London** only, all four activities scored for the next **7 days** (one Open-Meteo forecast per request, not persisted).
 
 **Repository:** [github.com/gw98-github/collinson-test-grzegorz-wazny-2026](https://github.com/gw98-github/collinson-test-grzegorz-wazny-2026)
 
@@ -75,11 +75,20 @@ See `.env.example`. Values are validated at startup via Zod (`src/config/env.ts`
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled `dist/index.js` (run `build` first) |
 
-GraphiQL is available in development at `http://127.0.0.1:3000/graphiql` after the server starts. Placeholder query:
+GraphiQL is available in development at `http://127.0.0.1:3000/graphiql` after the server starts.
 
 ```graphql
 query {
-  health
+  activityRankings {
+    location
+    activities {
+      activity
+      days {
+        date
+        score
+      }
+    }
+  }
 }
 ```
 

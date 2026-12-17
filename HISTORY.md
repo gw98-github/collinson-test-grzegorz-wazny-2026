@@ -6,10 +6,17 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 
 - [Initial project setup](#initial-project-setup)
 - [GitHub push, run.sh, and documentation polish](#github-push-runsh-and-documentation-polish)
+- [Open-Meteo discovery and HISTORY format](#open-meteo-discovery-and-history-format)
+- [London skiing MVP](#london-skiing-mvp)
+- [Four activities, no rank, no weathercode](#four-activities-no-rank-no-weathercode)
 
 ---
 
 ## Initial project setup
+
+<details>
+
+<summary>Prompt</summary>
 
 ```
 # Project Setup & Development Guidelines
@@ -133,7 +140,7 @@ Each ADR should follow a consistent structure:
 - Decision.
 - Consequences.
 
-Do not create unnecessary ADRs just for the sake of documentation. Focus on practical decisions that will actually guide development. 
+Do not create unnecessary ADRs just for the sake of documentation. Focus on practical decisions that will actually guide development.
 
 **These ADRs are important: treat them as project-wide engineering rules. The fewer ADRs, the better; focus on keeping them very general, but make sure they reflect the latest and best practices for this stack.**
 
@@ -199,11 +206,17 @@ At the end, provide a concise summary of:
 *AND KEEP IT SIMPLE: LESS CODE, LESS DOCS, LESS ADRS, LESS LIBS = BETTER*
 ```
 
+</details>
+
 **Summary:** Created `activity-weather-api` with strict TypeScript, Fastify + Mercurius (GraphQL), Zod env validation, and ESLint flat config. Documented assignment requirements in `docs/business/` and four ADRs. Added a placeholder `health` GraphQL query only to prove wiring. Added `.cursor/skills/project-workflow` to append `HISTORY.md` on future prompts.
 
 ---
 
 ## GitHub push, run.sh, and documentation polish
+
+<details>
+
+<summary>Prompt</summary>
 
 ```
 Please make the following changes to the existing project:
@@ -240,4 +253,92 @@ Finally: Run the available checks (TypeScript, ESLint, startup script), verify d
 Update HISTORY.md as part of this task.
 ```
 
+</details>
+
 **Summary:** Added `run.sh`, expanded README and `docs/` (indexes, TOCs, TypeScript import guidance in ADR 001), and reformatted `HISTORY.md` with a table of contents and verbatim prompts. Initialized git, verified the GitHub remote was empty, and pushed the scaffold to `main`. Ran `npm run lint`, `npm run build`, and env validation via `run.sh` steps (full dev server not left running).
+
+---
+
+## Open-Meteo discovery and HISTORY format
+
+<details>
+
+<summary>Prompt</summary>
+
+````
+1. Starting from now, do not push and merge anything by yourself, I'll do it manually.
+2. In the @activity-weather-api/HISTORY.md use always pattern:
+---
+## //title
+<details>
+
+<summary>Prompt</summary>
+
+```
+//prompt
+```
+
+</details>
+
+**Summary:** //summary
+3. https://open-meteo.com  here is a data provider for a weather that I will use in exercise. Please help me answer questions that I left in 3. External API discovery. in @activity-weather-api/NOTES.md , do not fill the table, please give me answers here and I'll double check it. Try to focus on getting "Answer" and "Example". If external API has something like a sandbox, generate example requests that I can use in my case.
+````
+
+</details>
+
+**Summary:** Documented no-agent git push/merge policy, locked `HISTORY.md` entry shape in the project workflow skill, and researched Open-Meteo (Geocoding, Forecast, Marine APIs) with copy-paste example requests for the user to validate against `NOTES.md` section 3—without editing that table.
+
+---
+
+## London skiing MVP
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Create MVP based on those rules:
+Rules:
+
+One city - London. Get data about location and hardcode them.  (use 3.2. step A)
+
+Request for forecast weather for the next 7 days (use 3.2. step B)
+
+Focus on skiing only, but if user asks for other activities return empty score (Suggest an interface/type response model)
+
+Score should be calculated by weighted average of: temperature_2m_max/min, snowfall_sum, rain_sum, sunshine_duration, windspeed_10m_max, windgusts_10m_max and weathercode - suggest values
+
+Create simple files (Use patterns that comply with SOLID and are separated from query logic and data operations.)
+
+Do not add tests
+
+Do not store the data
+
+Use graphQL
+
+Don't add unnecessary code - make it as simple as possible
+```
+
+</details>
+
+**Summary:** Implemented `activityRanking` GraphQL query for hardcoded London: Open-Meteo daily forecast fetch, skiing weighted subscores in `skiing.score.ts`, and ranks per day. Other activities return `supported: false` with empty `days`. No persistence or tests.
+
+---
+
+## Four activities, no rank, no weathercode
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+1. remove rank entirely
+2. Remove weather score entirely to make algoritm simplier.
+3. Resolver should contain a list of activities instead of 1 activity, also use ACTIVITIES type instead of listing it manually
+4. Add comment about how the algoritm works in a few words and why it works like that.
+5. Extend app for 3 other activities
+```
+
+</details>
+
+**Summary:** Replaced `activityRanking` with `activityRankings` returning all `ACTIVITIES`; GraphQL enum is generated from the same constant. Dropped rank and `weathercode`; added surfing, outdoor, and indoor scorers (indoor = inverse of outdoor). One-line comments describe each weighted-average model.

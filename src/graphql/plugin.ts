@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import mercurius from "mercurius";
 import { env } from "../config/env.js";
-import { resolvers, typeDefs } from "./schema.js";
+import { resolvers } from "./resolvers.js";
+import { typeDefs } from "./schema.js";
 
 export async function graphqlPlugin(app: FastifyInstance) {
   await app.register(mercurius, {

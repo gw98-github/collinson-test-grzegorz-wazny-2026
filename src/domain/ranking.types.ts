@@ -1,0 +1,17 @@
+import type { Activity } from "./activity.js";
+
+export type ActivityDayScore = {
+  date: string;
+  score: number;
+};
+
+export type ActivityRanking = {
+  activity: Activity;
+  location: string;
+  days: ActivityDayScore[];
+};
+
+export type ActivityRankingsResult = {
+  location: string;
+  activities: ActivityRanking[];
+};

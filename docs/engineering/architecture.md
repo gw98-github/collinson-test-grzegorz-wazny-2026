@@ -49,7 +49,7 @@ flowchart TB
 | Layer | Folder | Responsibility |
 |-------|--------|----------------|
 | Domain | [`src/domain/`](../../src/domain/) | [`types/`](../../src/domain/types/), [`activity.constants.ts`](../../src/domain/activity.constants.ts), [`scorers/`](../../src/domain/scorers/), [`scoring.utils.ts`](../../src/domain/scoring.utils.ts). |
-| Application | [`src/application/`](../../src/application/) | [`ForecastRepository`](../../src/application/ports/forecast.repository.ts), [`WeatherGateway`](../../src/application/ports/weather.gateway.ts), cache/search/ranking services. |
+| Application | [`src/application/`](../../src/application/) | Ports, cache/search/ranking services, [`ForecastCleanupJob`](../../src/application/jobs/forecast-cleanup.job.ts). |
 | Infrastructure | [`src/infrastructure/`](../../src/infrastructure/) | [`persistence/sqlite/`](../../src/infrastructure/persistence/sqlite/), [`weather-gateway.chain.ts`](../../src/infrastructure/weather/weather-gateway.chain.ts), config. |
 | API | [`src/api/`](../../src/api/) | [`buildApp`](../../src/api/app.ts), GraphQL plugin, resolvers. |
 
@@ -68,9 +68,10 @@ Naming conventions: [ADR 006](../adr/006-layer-naming-and-simplification.md).
 | **Strategy (per activity)** | [`domain/scorers/*.scorer.ts`](../../src/domain/scorers/) + [`activity-scorers.registry.ts`](../../src/domain/activity-scorers.registry.ts) | Four activities, different factor weights/rules; registry returns all scorers for rankings (assignment scope). Indoor inverts outdoor score. |
 | **Weighted score + coverage rule** | [`scoring.utils.ts`](../../src/domain/scoring.utils.ts), `scoring.minWeightCoverage` in [`app.constants.ts`](../../src/infrastructure/config/app.constants.ts) | Weighted average of factor sub-scores ([NOTES.md](../../NOTES.md) §5); return `null` when too many inputs missing (OQ / NOTES §4 — “reply with null or min weight”; implemented as 75% weight coverage). |
 | **Mapper** | [`open-meteo/*.mapper.ts`](../../src/infrastructure/weather/open-meteo/), [`sqlite-forecast.mapper.ts`](../../src/infrastructure/persistence/sqlite/sqlite-forecast.mapper.ts) | Keep provider/DB shapes out of domain types. |
-| **Composition root** | [`api/app.ts`](../../src/api/app.ts) | Wire Prisma repo, gateway chain, cache service, GraphQL plugin in one place. |
+| **Background cleanup job** | [`forecast-cleanup.job.ts`](../../src/application/jobs/forecast-cleanup.job.ts), `forecastCleanup` in [`app.constants.ts`](../../src/infrastructure/config/app.constants.ts) | Periodically delete `DailyForecast` rows whose forecast `date` is older than retention (default 2 days); keep `ForecastLocation` rows ([NOTES.md](../../NOTES.md) §9). Non-overlapping runs; failures logged only. |
+| **Composition root** | [`api/app.ts`](../../src/api/app.ts) | Wire Prisma repo, gateway chain, cache service, cleanup job (start/stop on Fastify lifecycle), GraphQL plugin. |
 | **Zod at API boundary** | [`api/graphql/validation/`](../../src/api/graphql/validation/) | Single validation for GraphQL args ([ADR 002](../adr/002-typescript-and-validation.md)). |
-| **Typed application errors → GraphQL extensions** | [`application/errors/`](../../src/application/errors/), [`api/graphql/errors.ts`](../../src/api/graphql/errors.ts) | `BAD_USER_INPUT`, `WEATHER_PROVIDER_ERROR` with upstream status ([NOTES.md](../../NOTES.md) §6). |
+| **Typed application errors → GraphQL extensions** | [`application/errors/`](../../src/application/errors/), [`api/graphql/errors.ts`](../../src/api/graphql/errors.ts) | `BAD_USER_INPUT`, `WEATHER_PROVIDER_ERROR`, `PERSISTENCE_ERROR` (503) ([NOTES.md](../../NOTES.md) §6). |
 
 ## Request wiring and context
 
@@ -84,13 +85,21 @@ sequenceDiagram
   Index->>App: buildApp
   App->>App: runMigrations, create SqliteForecastRepository
   App->>App: decorate weather + forecastCache on Fastify
+  App->>App: start ForecastCleanupJob (not in test)
   App->>GQL: register Mercurius
+  Note over App: onClose stops cleanup job then disconnects Prisma
   Note over GQL: context: forecastCache, weather
   Req->>GQL: GraphQL operation
   GQL->>GQL: resolvers use context
 ```
 
 Code: [`buildApp`](../../src/api/app.ts) → [`graphql/plugin.ts`](../../src/api/graphql/plugin.ts) `context` → [`GraphqlContext`](../../src/api/graphql/context.ts).
+
+## Background forecast cleanup
+
+[`ForecastCleanupJob`](../../src/application/jobs/forecast-cleanup.job.ts) runs on startup (except `NODE_ENV=test`) and every **`forecastCleanup.intervalHours`** (default **24**). It deletes `DailyForecast` rows with `date` strictly before today (UTC) minus **`forecastCleanup.retentionDays`** (default **2**). **`ForecastLocation`** rows are never removed.
+
+Deletion goes through [`ForecastRepository.deleteDailyForecastsBefore`](../../src/application/ports/forecast.repository.ts) → SQLite `deleteMany`. Overlapping runs are skipped; errors are logged with `warn` and do not stop the server.
 
 ## Sequence: `searchLocations`
 

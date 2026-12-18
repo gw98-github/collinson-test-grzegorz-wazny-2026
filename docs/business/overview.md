@@ -105,6 +105,7 @@ Other NFRs (performance SLAs, availability, security): **not specified** — do 
 | OQ-4 | Storage technology | **Resolved:** SQLite + Prisma ([ADR 005](../adr/005-weather-persistence.md)). |
 | OQ-5 | Cache refresh | **Resolved:** lazy refresh with 6h default TTL (`forecastCache` in `src/infrastructure/config/index.ts`); stale fallback on provider errors. |
 | OQ-6 | GraphQL contract | **Resolved:** `Query.health`, `searchLocations(name, count?)`, `activityRankings(location: ForecastLocationInput!)` — see `src/api/graphql/schema.ts`. |
+| OQ-7 | Retention / old data | **Resolved:** background [`ForecastCleanupJob`](../../src/application/jobs/forecast-cleanup.job.ts) deletes stale `DailyForecast` rows by forecast date (`forecastCleanup` in `app.constants.ts`); `ForecastLocation` rows kept. |
 
 Record your own follow-ups in [QUESTIONS.md](../../QUESTIONS.md) at the project root.
 

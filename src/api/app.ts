@@ -1,6 +1,11 @@
 import Fastify from "fastify";
+import { ForecastCleanupJob } from "../application/jobs/forecast-cleanup.job.js";
 import { ForecastCacheService } from "../application/services/forecast-cache.service.js";
-import { forecastCache as forecastCacheConfig } from "../infrastructure/config/app.constants.js";
+import {
+  forecastCache as forecastCacheConfig,
+  forecastCleanup as forecastCleanupConfig,
+} from "../infrastructure/config/app.constants.js";
+import { env } from "../infrastructure/config/index.js";
 import {
   createPrismaClient,
   runMigrations,
@@ -32,7 +37,19 @@ export async function buildApp() {
     ),
   );
 
+  const forecastCleanupJob = new ForecastCleanupJob(
+    repository,
+    forecastCleanupConfig,
+    app.log,
+  );
+  if (env.NODE_ENV !== "test") {
+    app.addHook("onListen", () => {
+      forecastCleanupJob.start();
+    });
+  }
+
   app.addHook("onClose", async () => {
+    forecastCleanupJob.stop();
     await prisma.$disconnect();
   });
 

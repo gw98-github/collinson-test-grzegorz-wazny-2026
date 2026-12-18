@@ -1,49 +1,44 @@
-# ADR 006: Layer naming and domain simplification
+# ADR 006: Simplify domain and application abstractions
 
 **Status:** Accepted
 
 ## Context
 
-After introducing four layers (ADR 001), the codebase still had parallel weather abstractions (`WeatherGateway` vs `WeatherProvider`), a scorer class hierarchy (`ActivityScorerBase`), many one-type-per-file domain modules, and asymmetric persistence folders (SQLite in a subfolder, in-memory as a loose file). That made navigation and testing noisier than the assignment scope requires.
+The initial architecture introduced several abstractions that added
+complexity without providing enough value for the current application.
+
+Examples included:
+
+- Separate WeatherGateway and WeatherProvider interfaces.
+- An ActivityScorerBase inheritance hierarchy.
+- Multiple small domain files containing only a single type.
+- Inconsistent persistence adapter organization.
 
 ## Decision
 
-Keep **API**, **Application**, **Domain**, and **Infrastructure** with the same dependency rule: domain never imports outer layers.
+We decided to simplify the architecture while keeping the
+API, Application, Domain and Infrastructure layers.
 
-### File suffix conventions
+Specifically:
 
-| Suffix | Layer | Use for |
-|--------|-------|---------|
-| `.types.ts` | domain (mostly) | Shared shapes without runtime logic |
-| `.constants.ts` | domain / infrastructure | Enums, thresholds, tuning knobs |
-| `.utils.ts` | domain | Pure helpers (e.g. weighted score math) |
-| `.scorer.ts` | domain | Per-activity scoring |
-| `.service.ts` | application | Use cases orchestrating ports |
-| `.repository.ts` | application port + infra impl | Persistence contract / adapters |
-| `.adapter.ts` | infrastructure | External HTTP/API clients |
-| `.mapper.ts` | infrastructure | DTO ↔ domain mapping |
-| `.chain.ts` | infrastructure | Multi-provider wiring (single file, no extra service layer) |
+- Use a single WeatherGateway port.
+- Replace the scorer class hierarchy with a simple ActivityScorer contract.
+- Group related domain types and constants.
+- Keep persistence implementations grouped by database technology.
+- Follow consistent file naming conventions.
 
-### Domain
+## Alternatives considered
 
-- Types under `domain/types/*.types.ts`; `activity.constants.ts` at domain root (GraphQL enum).
-- App tuneables in `infrastructure/config/app.constants.ts` (including `scoring.minWeightCoverage`).
-- Scorers live under `domain/scorers/*.scorer.ts` and expose a plain **`ActivityScorer`** (`activity` + `score(day)`). No base class.
-- Registry: `activity-scorers.registry.ts`.
+- Keep the original abstractions for potential future extensibility.
+- Introduce additional domain modules and service abstractions.
 
-### Application ports
-
-- **One weather port:** [`WeatherGateway`](../../src/application/ports/weather.gateway.ts) (`id`, `searchLocations`, `fetchDailyForecast`). Adapters and [`WeatherGatewayChain`](../../src/infrastructure/weather/weather-gateway.chain.ts) implement it.
-- **Forecast persistence:** [`ForecastRepository`](../../src/application/ports/forecast.repository.ts) unchanged in role.
-
-### Infrastructure
-
-- Persistence: `infrastructure/persistence/sqlite/` with `*.repository.ts` and `sqlite-forecast.mapper.ts`.
-- Config: env parsing in `config/index.ts`; tuneables in `config/app.constants.ts`.
-- Open-Meteo response shapes in `open-meteo.types.ts`.
+These options were rejected because they would increase complexity
+without solving a current requirement.
 
 ## Consequences
 
-- Fewer types to mock in tests (one weather gateway).
-- Scorers are plain objects/functions; same business rules, less inheritance.
-- README and architecture docs reference ADR 006 for naming; ADR 001 stays focused on layers only.
+- Less indirection and simpler dependency injection.
+- Easier testing and navigation.
+- Adding new providers or scoring strategies may require extending
+  existing contracts rather than relying on inheritance.
+- File naming conventions must be maintained consistently.

@@ -13,4 +13,5 @@ export interface ForecastRepository {
     days: DailyForecastSlice[],
     fetchedAt: Date,
   ): Promise<void>;
+  deleteDailyForecastsBefore(cutoffDate: string): Promise<number>;
 }

@@ -26,6 +26,8 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Layer naming and domain simplification](#layer-naming-and-domain-simplification)
 - [Patterns doc and config/types tidy](#patterns-doc-and-configtypes-tidy)
 - [Remove in-memory repository](#remove-in-memory-repository)
+- [Forecast cleanup job](#forecast-cleanup-job)
+- [PersistenceError and repository guards](#persistenceerror-and-repository-guards)
 
 ---
 
@@ -681,3 +683,35 @@ So remove In-memory repository too
 </details>
 
 **Summary:** Deleted `infrastructure/persistence/in-memory/`. `ForecastCacheService` tests use an inline `ForecastRepository` stub in the test file. Architecture, ADR 005/006, README updated.
+
+---
+
+## Forecast cleanup job
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Implement a background ForecastCleanupJob that periodically removes expired weather forecasts. (Structure: application/jobs, ForecastRepository port, sqlite impl, app.constants, buildApp start/stop; interval 24h, retention 2 days; no overlap; log failures; keep ForecastLocation rows.)
+```
+
+</details>
+
+**Summary:** [`ForecastCleanupJob`](src/application/jobs/forecast-cleanup.job.ts) + `deleteDailyForecastsBefore` on repository; `forecastCleanup` in app constants; wired in [`api/app.ts`](src/api/app.ts) (skipped in test). Tests for job and sqlite deletion. Architecture, README, overview OQ-7, ADR 005, HISTORY. `npm run ci` green (44 tests).
+
+---
+
+## PersistenceError and repository guards
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Now its time to also cover persistance erros, please create PersistenceError and cover edge cases and erros with throws.
+```
+
+</details>
+
+**Summary:** Added [`PersistenceError`](src/application/errors/persistence.error.ts) with `runPersistence`; SQLite repo validates dates/duplicates/`fetchedAt` and wraps Prisma failures; GraphQL maps `PERSISTENCE_ERROR` → HTTP 503. Tests for repo, cache fallback, and error formatter. ADR 004 + architecture updated.

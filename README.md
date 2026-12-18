@@ -64,7 +64,7 @@ The script checks Node.js 20+, installs dependencies if `node_modules` is missin
 | `NODE_ENV` | `development` | `development` \| `production` \| `test` |
 | `DATABASE_URL` | `file:./data/weather.db` | SQLite URL for forecast cache |
 
-App tuning (TTL, geocoding limits, **`scoring.minWeightCoverage`**) lives in **`src/infrastructure/config/app.constants.ts`**, not env. See `.env.example`. Environment variables are validated at startup via Zod in `src/infrastructure/config/index.ts`.
+App tuning (TTL, geocoding limits, **`scoring.minWeightCoverage`**, **`forecastCleanup`** interval/retention) lives in **`src/infrastructure/config/app.constants.ts`**, not env. A background job purges expired daily forecast rows (default: every 24h, keep last 2 days of forecast dates); see [architecture](./docs/engineering/architecture.md). See `.env.example`. Environment variables are validated at startup via Zod in `src/infrastructure/config/index.ts`.
 
 ### Inspecting the database
 
@@ -127,7 +127,7 @@ No matching cities/towns returns `{ searchLocations: [] }`. Invalid GraphQL argu
 ```
 src/
   domain/              # types/, activity.constants.ts, scorers/, scoring.utils.ts
-  application/         # Ports (*.repository.ts, weather.gateway.ts), *.service.ts
+  application/         # Ports, *.service.ts, jobs/ (forecast cleanup)
   infrastructure/      # config/, persistence/sqlite, weather/
   api/                 # Fastify buildApp, GraphQL (Mercurius), server entry
   index.ts             # Boots api/index.ts

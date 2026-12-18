@@ -1,5 +1,6 @@
 import type { ExecutionResult } from "graphql";
 import { GraphQLError } from "graphql";
+import { PersistenceError } from "../../application/errors/persistence.error.js";
 import { ValidationError } from "../../application/errors/validation.error.js";
 import { WeatherProviderError } from "../../application/errors/weather-provider.error.js";
 
@@ -81,6 +82,18 @@ export function formatGraphqlErrors(
             providerId: original.providerId,
             operation: original.operation,
             upstreamStatus: original.statusCode,
+            ...(original.detail ? { detail: original.detail } : {}),
+          },
+        }),
+      ];
+    }
+    if (original instanceof PersistenceError) {
+      statusCode = 503;
+      return [
+        new GraphQLError(original.message, {
+          extensions: {
+            code: original.code,
+            operation: original.operation,
             ...(original.detail ? { detail: original.detail } : {}),
           },
         }),

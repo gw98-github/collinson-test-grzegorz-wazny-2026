@@ -35,4 +35,31 @@ describe("SqliteForecastRepository", () => {
     expect(bundle?.fetchedAt.toISOString()).toBe(fetchedAt.toISOString());
     expect(bundle?.days).toEqual(days);
   });
+
+  it("deletes only daily forecasts before cutoff and keeps location", async () => {
+    const fetchedAt = new Date("2026-06-15T12:00:00.000Z");
+    await repo.upsertBundle(
+      location,
+      [
+        { ...days[0], date: "2026-01-01" },
+        { ...days[0], date: "2026-06-20" },
+      ],
+      fetchedAt,
+    );
+
+    const deleted = await repo.deleteDailyForecastsBefore("2026-06-01");
+
+    expect(deleted).toBe(1);
+
+    const locationRow = await prisma.forecastLocation.findFirst({
+      where: { latitude: location.latitude, longitude: location.longitude },
+    });
+    expect(locationRow).not.toBeNull();
+
+    const remaining = await prisma.dailyForecast.findMany({
+      where: { locationId: locationRow!.id },
+    });
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]?.date).toBe("2026-06-20");
+  });
 });

@@ -3,7 +3,12 @@ import { z } from "zod";
 
 loadDotenv({ override: false });
 
-export { forecastCache, geocoding, scoring } from "./app.constants.js";
+export {
+  forecastCache,
+  forecastCleanup,
+  geocoding,
+  scoring,
+} from "./app.constants.js";
 
 const envSchema = z.object({
   HOST: z.string().min(1).default("127.0.0.1"),

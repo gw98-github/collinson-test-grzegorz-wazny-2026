@@ -5,6 +5,7 @@ import type {
 } from "../../ports/forecast.repository.js";
 import type { DailyForecastSlice } from "../../../domain/types/forecast.types.js";
 import type { ForecastLocation } from "../../../domain/types/location.types.js";
+import { PersistenceError } from "../../errors/persistence.error.js";
 import { WeatherProviderError } from "../../errors/weather-provider.error.js";
 import { ForecastCacheService } from "../forecast-cache.service.js";
 
@@ -52,6 +53,9 @@ function createForecastRepositoryStub(): ForecastRepository & {
         fetchedAt,
         days: days.map((day) => ({ ...day })),
       });
+    },
+    async deleteDailyForecastsBefore() {
+      return 0;
     },
   };
 }
@@ -141,5 +145,46 @@ describe("ForecastCacheService", () => {
     const service = new ForecastCacheService(provider, repo, 6 * 60 * 60 * 1000);
 
     await expect(service.getDailyForecast(location)).rejects.toBe(error);
+  });
+
+  it("returns stale data when persistence upsert fails after fetch", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+
+    const provider = {
+      fetchDailyForecast: vi
+        .fn()
+        .mockResolvedValueOnce([sampleDay])
+        .mockResolvedValueOnce([{ ...sampleDay, date: "2026-06-02" }]),
+    };
+    const repo = createForecastRepositoryStub();
+    const ttlMs = 6 * 60 * 60 * 1000;
+    const service = new ForecastCacheService(provider, repo, ttlMs);
+
+    await service.getDailyForecast(location);
+    vi.spyOn(repo, "upsertBundle").mockRejectedValueOnce(
+      new PersistenceError("upsertBundle", new Error("locked")),
+    );
+    vi.advanceTimersByTime(ttlMs + 1);
+    const days = await service.getDailyForecast(location);
+
+    expect(days).toEqual([sampleDay]);
+    vi.useRealTimers();
+  });
+
+  it("rethrows PersistenceError when cache read fails and no stale bundle", async () => {
+    const readError = new PersistenceError(
+      "findBundle",
+      new Error("disk I/O error"),
+    );
+    const repo = createForecastRepositoryStub();
+    vi.spyOn(repo, "findBundle").mockRejectedValue(readError);
+    const provider = {
+      fetchDailyForecast: vi.fn(async () => [sampleDay]),
+    };
+    const service = new ForecastCacheService(provider, repo, 6 * 60 * 60 * 1000);
+
+    await expect(service.getDailyForecast(location)).rejects.toBe(readError);
+    expect(provider.fetchDailyForecast).not.toHaveBeenCalled();
   });
 });

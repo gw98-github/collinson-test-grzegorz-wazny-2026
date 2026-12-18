@@ -18,6 +18,7 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Search result display names](#search-result-display-names)
 - [Vitest scorer unit tests](#vitest-scorer-unit-tests)
 - [GitHub Actions CI](#github-actions-ci)
+- [Mercurius GraphQL validation errors](#mercurius-graphql-validation-errors)
 
 ---
 
@@ -510,3 +511,35 @@ Please add tests for ci/cd on github actions and on push. 100% success rate is n
 </details>
 
 **Summary:** Added `.github/workflows/ci.yml` (every push/PR: `npm ci`, lint, test, build on Node 20). Local **`npm run ci`** mirrors the pipeline. README and ADR 004 updated.
+
+---
+
+## Mercurius GraphQL validation errors
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Fix Mercurius GraphQL validation error handling. Inspect MER_ERR_GQL_VALIDATION and extract the original GraphQL validation messages instead of returning the generic "Graphql validation error". Preserve existing error handling, HTTP statuses and TypeScript strict typing. Add tests for invalid arguments and missing required arguments.
+```
+
+</details>
+
+**Summary:** `formatGraphqlErrors` unwraps **`MER_ERR_GQL_VALIDATION`** nested `errors` (same idea as Mercurius default formatter), keeps **400** and Zod/provider mapping unchanged. Added unit + HTTP tests for missing required args, invalid fields, and Zod `BAD_USER_INPUT`.
+
+---
+
+## Simplify GraphQL validation error handling
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+I think you overcomplicated it, please simplify it
+```
+
+</details>
+
+**Summary:** Dropped `mercurius-validation.ts` and the extra unit test file; Mercurius unwrap is a small helper inline in `graphql/errors.ts` (check `originalError.errors` array, same as Mercurius default). HTTP tests kept.

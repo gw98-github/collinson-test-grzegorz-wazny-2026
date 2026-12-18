@@ -6,16 +6,18 @@ Flow: **`searchLocations`** (live geocoding) → **`activityRankings(location: {
 
 **Repository:** [github.com/gw98-github/collinson-test-grzegorz-wazny-2026](https://github.com/gw98-github/collinson-test-grzegorz-wazny-2026)
 
+Personal working notes (questions, decisions, discovery steps): [`NOTES.md`](./NOTES.md).
+
 ## Table of contents
 
-- [Technology stack](#technology-stack)
+- [Technology stack](#technology-stack) (includes [Persistence](#persistence-prisma-7--sqlite))
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
 - [Quick start (`run.sh`)](#quick-start-runsh)
+- [Try GraphQL](#try-graphql)
 - [Environment configuration](#environment-configuration)
-- [Commands](#commands)
-- [Project structure](#project-structure)
 - [Documentation](#documentation)
+- [Continuous integration](#continuous-integration)
 - [Assumptions (bootstrap only)](#assumptions-bootstrap-only)
 
 ## Technology stack
@@ -27,13 +29,17 @@ Flow: **`searchLocations`** (live geocoding) → **`activityRankings(location: {
 - Zod + fastify-type-provider-zod
 - ESLint
 - dotenv
-- Prisma 7 + SQLite (`@prisma/adapter-better-sqlite3`, `prisma7.config.ts` for `DATABASE_URL`)
+- Prisma 7 + SQLite — see [Persistence](#persistence-prisma-7--sqlite) below
 
 ## Prerequisites
 
 - Node.js 20 or newer
 - npm
 - Bash (for `run.sh`; on Windows use Git Bash or WSL)
+
+### Persistence (Prisma 7 + SQLite)
+
+The project uses Prisma 7 with the `better-sqlite3` driver adapter to keep database access lightweight and compatible with Prisma's adapter-based architecture. Pending migrations are applied automatically at startup, simplifying deployment and ensuring the database schema is up to date. Runtime URL: `DATABASE_URL` in `.env`; CLI/migrate: [`prisma7.config.ts`](prisma7.config.ts).
 
 ## Installation
 
@@ -55,6 +61,51 @@ chmod +x run.sh   # first time on Unix-like systems
 
 The script checks Node.js 20+, installs dependencies if `node_modules` is missing, ensures `.env` exists (copies from `.env.example` if needed), validates configuration via `src/infrastructure/config/index.ts`, applies migrations, then runs `npm run dev`.
 
+To run the same checks as CI locally (after migrations):
+
+```bash
+mkdir -p data
+npm run db:migrate
+npm run ci
+```
+
+`npm run ci` runs `lint`, `test`, and `build`.
+
+## Try GraphQL
+
+With `./run.sh` or `npm run dev` (`NODE_ENV=development`), open **GraphiQL** at [http://127.0.0.1:3000/graphiql](http://127.0.0.1:3000/graphiql) and run:
+
+```graphql
+query {
+  searchLocations(name: "London", count: 10) {
+    name
+    latitude
+    longitude
+  }
+}
+```
+
+```graphql
+query {
+  activityRankings(
+    location: { latitude: 51.10286, longitude: 17.03006 }
+  ) {
+    location
+    activities {
+      activity
+      days {
+        date
+        score
+      }
+    }
+  }
+}
+```
+
+No matching cities/towns returns `{ "searchLocations": [] }`. Invalid GraphQL arguments return `extensions.code: BAD_USER_INPUT` with `issues` (HTTP **400**). Open-Meteo HTTP failures (including 429) return GraphQL errors with `extensions.code: WEATHER_PROVIDER_ERROR` and `upstreamStatus`.
+
+`searchLocations` returns **cities and towns only** (GeoNames populated-place feature codes); Open-Meteo is asked for up to `geocoding.providerFetchCount` (50) rows, filtered, then sliced to `count` (default `geocoding.defaultResultCount` in [`src/infrastructure/config/index.ts`](src/infrastructure/config/index.ts)). When more than one place is returned, each `name` is `name, country, admin1, …` with only non-empty admin levels included.
+
 ## Environment configuration
 
 | Variable | Default | Description |
@@ -71,89 +122,25 @@ App tuning (TTL, geocoding limits, **`scoring.minWeightCoverage`**, **`forecastC
 - **`npm run db:studio`** — Prisma Studio (easiest).
 - After `activityRankings`, check tables `ForecastLocation` and `DailyForecast` (up to 7 rows per location).
 
-Details: [docs/engineering/architecture.md](./docs/engineering/architecture.md).
-
-## Commands
-
-| Command              | Description                                          |
-| -------------------- | ---------------------------------------------------- |
-| `./run.sh`           | Prerequisites, env check, development server (watch) |
-| `npm run dev`        | Development server with `tsx watch`                  |
-| `npm run lint`       | ESLint                                               |
-| `npm run lint:fix`   | ESLint with auto-fix                                 |
-| `npm run build`      | Compile TypeScript to `dist/`                        |
-| `npm start`          | Run compiled `dist/index.js` (run `build` first)     |
-| `npm test`           | Vitest unit tests + HTTP e2e (mocked Open-Meteo)     |
-| `npm run test:watch` | Vitest in watch mode                                 |
-| `npm run test:integration:live` | Optional smoke test against live Open-Meteo (not in CI) |
-| `npm run ci` | Lint, test, and build (same as GitHub Actions) |
-| `npm run db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
-| `npm run db:studio` | Open Prisma Studio on `DATABASE_URL` |
-
-### Continuous integration
-
-On every **push** and **pull request**, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm ci`, `prisma migrate deploy`, then `npm run lint`, `npm test`, and `npm run build` on Node.js 20.
-
-GraphiQL is available in development at `http://127.0.0.1:3000/graphiql` after the server starts.
-
-```graphql
-query {
-  searchLocations(name: "London", count: 10) {
-    name
-    latitude
-    longitude
-  }
-}
-
-query {
-  activityRankings(location: { latitude: 51.50853, longitude: -0.12574 }) {
-    location
-    activities {
-      activity
-      days {
-        date
-        score
-      }
-    }
-  }
-}
-```
-
-No matching cities/towns returns `{ searchLocations: [] }`. Invalid GraphQL arguments return `extensions.code: BAD_USER_INPUT` with `issues` (HTTP **400**). Open-Meteo HTTP failures (including 429) return GraphQL errors with `extensions.code: WEATHER_PROVIDER_ERROR` and `upstreamStatus`.
-
-`searchLocations` returns **cities and towns only** (GeoNames populated-place feature codes); Open-Meteo is asked for up to `geocoding.providerFetchCount` (50) rows, filtered, then sliced to `count` (default `geocoding.defaultResultCount` in [`src/infrastructure/config/index.ts`](src/infrastructure/config/index.ts)). When more than one place is returned, each `name` is `name, country, admin1, …` with only non-empty admin levels included.
-
-## Project structure
-
-```
-src/
-  domain/              # types/, activity.constants.ts, scorers/, scoring.utils.ts
-  application/         # Ports, *.service.ts, jobs/ (forecast cleanup)
-  infrastructure/      # config/, persistence/sqlite, weather/
-  api/                 # Fastify buildApp, GraphQL (Mercurius), server entry
-  index.ts             # Boots api/index.ts
-prisma/                # Schema and migrations (SQLite)
-```
-
-docs/
-  business/        # Requirements from assignment
-  adr/             # Architecture decision records (see ADR 006 for naming)
-  engineering/     # Architecture diagrams
-run.sh             # Local bootstrap and dev start
-HISTORY.md         # Prompt/decision log
-QUESTIONS.md       # Your open questions
-```
-
-Naming conventions: [docs/adr/006-layer-naming-and-simplification.md](docs/adr/006-layer-naming-and-simplification.md).
+Layer and folder layout: [architecture.md — Layer overview](./docs/engineering/architecture.md#layer-overview).
 
 ## Documentation
 
+**Start here (reasoning and design):**
+
+- [**NOTES.md**](./NOTES.md) — assignment questions, assumptions, discovery, and implementation reasoning
+- [Application architecture](./docs/engineering/architecture.md) — layers, patterns, sequences, testing
+
+**Supporting material:**
+
 - [Documentation index](./docs/README.md)
-- [Application architecture](./docs/engineering/architecture.md)
 - [Business requirements](./docs/business/README.md)
-- [ADRs](./docs/adr/README.md)
-- [Project history](./HISTORY.md)
-- [Questions](./QUESTIONS.md)
+- [ADRs](./docs/adr/README.md) — engineering conventions
+- [Project history](./HISTORY.md) — append-only development log (optional detail)
+
+## Continuous integration
+
+On every **push** and **pull request**, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm ci`, `prisma migrate deploy`, then the same verify steps as `npm run ci` (`lint`, `test`, `build`) on Node.js 20.
 
 ## Assumptions (bootstrap only)
 

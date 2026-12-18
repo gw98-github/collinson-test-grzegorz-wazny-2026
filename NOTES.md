@@ -22,8 +22,6 @@
 
 - Geocoding [(Link)](https://geocoding-api.open-meteo.com/v1/search)
   - City/town name → latitude, longitude, timezone, elevation, country/admin
-- Marine [(Link)](https://marine-api.open-meteo.com/v1/marine)
-  - Hourly/daily wave height, swell, period, direction, sea surface temperature; use cell_selection=sea near coasts
 - Weather Forecast [(Link)](https://api.open-meteo.com/v1/forecast)
   - Hourly, daily, and current variables: temperature, precipitation, snow, wind, cloud cover, sunshine, UV, visibility, WMO weathercode, etc. Default 7 forecast days (forecast_days up to 16).
   - Params:
@@ -49,6 +47,8 @@
     - `wind_direction_10m_dominant [°]` - Dominant wind direction during the day.
     - `shortwave_radiation_sum [MJ/m²]` - Total solar shortwave radiation received at the surface.
     - `et0_fao_evapotranspiration [mm]` - Reference evapotranspiration, representing potential water loss through evaporation and plant transpiration.
+
+Open-Meteo also offers a **Marine** API (waves, swell, sea temperature). It is **not** used in this submission: surfing scores are derived from wind and rain on the standard forecast API. Integrating Marine would mean another provider call, coastal cell selection, and more mapping — useful in production, but it does not showcase the exercise focus (layering, persistence, GraphQL, scoring design) better than keeping one forecast pipeline.
 
 #### 3.2. What is the smoothest way to get weather parameters for the next 7 days?
 
@@ -114,7 +114,7 @@ Rules:
 - Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc. [DONE]
 - Add missing unit, integration and e2e tests [DONE]
 - Optimize app, cover edge cases etc. [DONE]
-- Wrap it into docker
+- Verify the app, look for improvements and simplifications [DONE]
 
 ## 7. Location
 

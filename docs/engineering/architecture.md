@@ -15,6 +15,7 @@ flowchart TB
     LocationSearch[location-search.service]
     Ranking[ranking.service]
     ForecastCache[ForecastCacheService]
+    ForecastCleanup[ForecastCleanupJob]
     Ports[Ports: ForecastRepository, WeatherGateway]
   end
   subgraph domain [Domain]
@@ -33,12 +34,14 @@ flowchart TB
   Fastify --> Mercurius
   Mercurius --> Resolvers
   App --> Fastify
+  App --> ForecastCleanup
   Resolvers --> LocationSearch
   Resolvers --> Ranking
   LocationSearch --> Ports
   Ranking --> ForecastCache
   Ranking --> Scorers
   ForecastCache --> Ports
+  ForecastCleanup --> SqliteRepo
   SqliteRepo -.-> Ports
   Chain -.-> Ports
   OpenMeteo --> Chain
@@ -46,12 +49,22 @@ flowchart TB
   Chain --> OM
 ```
 
-| Layer | Folder | Responsibility |
-|-------|--------|----------------|
-| Domain | [`src/domain/`](../../src/domain/) | [`types/`](../../src/domain/types/), [`activity.constants.ts`](../../src/domain/activity.constants.ts), [`scorers/`](../../src/domain/scorers/), [`scoring.utils.ts`](../../src/domain/scoring.utils.ts). |
-| Application | [`src/application/`](../../src/application/) | Ports, cache/search/ranking services, [`ForecastCleanupJob`](../../src/application/jobs/forecast-cleanup.job.ts). |
-| Infrastructure | [`src/infrastructure/`](../../src/infrastructure/) | [`persistence/sqlite/`](../../src/infrastructure/persistence/sqlite/), [`weather-gateway.chain.ts`](../../src/infrastructure/weather/weather-gateway.chain.ts), config. |
-| API | [`src/api/`](../../src/api/) | [`buildApp`](../../src/api/app.ts), GraphQL plugin, resolvers. |
+| Layer | Folder | Role | Key locations |
+|-------|--------|------|----------------|
+| Domain | [`src/domain/`](../../src/domain/) | Types, activity constants, scorers, scoring utilities | [`types/`](../../src/domain/types/), [`activity.constants.ts`](../../src/domain/activity.constants.ts), [`scorers/`](../../src/domain/scorers/), [`scoring.utils.ts`](../../src/domain/scoring.utils.ts) |
+| Application | [`src/application/`](../../src/application/) | Ports, use-case services, background jobs (forecast cleanup) | [`ports/`](../../src/application/ports/), [`services/`](../../src/application/services/), [`jobs/forecast-cleanup.job.ts`](../../src/application/jobs/forecast-cleanup.job.ts) |
+| Infrastructure | [`src/infrastructure/`](../../src/infrastructure/) | Config, SQLite persistence, Open-Meteo weather adapters | [`config/`](../../src/infrastructure/config/), [`persistence/sqlite/`](../../src/infrastructure/persistence/sqlite/), [`weather/`](../../src/infrastructure/weather/) |
+| API | [`src/api/`](../../src/api/) | `buildApp`, GraphQL (Mercurius), server entry | [`app.ts`](../../src/api/app.ts), [`graphql/`](../../src/api/graphql/), [`index.ts`](../../src/api/index.ts) |
+
+### Repository layout (outside layers)
+
+| Path | Role |
+|------|------|
+| `prisma/` | Schema and migrations |
+| `docs/` | Business specs, ADRs, engineering architecture |
+| `NOTES.md` | Primary author notes: questions, assumptions, reasoning |
+| `HISTORY.md` | Optional append-only prompt/decision log |
+| `run.sh` | Local bootstrap and dev server |
 
 Naming conventions: [ADR 006](../adr/006-layer-naming-and-simplification.md).
 
@@ -72,28 +85,6 @@ Naming conventions: [ADR 006](../adr/006-layer-naming-and-simplification.md).
 | **Composition root** | [`api/app.ts`](../../src/api/app.ts) | Wire Prisma repo, gateway chain, cache service, cleanup job (start/stop on Fastify lifecycle), GraphQL plugin. |
 | **Zod at API boundary** | [`api/graphql/validation/`](../../src/api/graphql/validation/) | Single validation for GraphQL args ([ADR 002](../adr/002-typescript-and-validation.md)). |
 | **Typed application errors → GraphQL extensions** | [`application/errors/`](../../src/application/errors/), [`api/graphql/errors.ts`](../../src/api/graphql/errors.ts) | `BAD_USER_INPUT`, `WEATHER_PROVIDER_ERROR`, `PERSISTENCE_ERROR` (503) ([NOTES.md](../../NOTES.md) §6). |
-
-## Request wiring and context
-
-```mermaid
-sequenceDiagram
-  participant Index as src/index.ts
-  participant App as buildApp
-  participant GQL as graphqlPlugin
-  participant Req as POST /graphql
-
-  Index->>App: buildApp
-  App->>App: runMigrations, create SqliteForecastRepository
-  App->>App: decorate weather + forecastCache on Fastify
-  App->>App: start ForecastCleanupJob (not in test)
-  App->>GQL: register Mercurius
-  Note over App: onClose stops cleanup job then disconnects Prisma
-  Note over GQL: context: forecastCache, weather
-  Req->>GQL: GraphQL operation
-  GQL->>GQL: resolvers use context
-```
-
-Code: [`buildApp`](../../src/api/app.ts) → [`graphql/plugin.ts`](../../src/api/graphql/plugin.ts) `context` → [`GraphqlContext`](../../src/api/graphql/context.ts).
 
 ## Background forecast cleanup
 

@@ -29,6 +29,8 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Forecast cleanup job](#forecast-cleanup-job)
 - [PersistenceError and repository guards](#persistenceerror-and-repository-guards)
 - [E2E suites and test matrix](#e2e-suites-and-test-matrix)
+- [Demo repo review (lead perspective)](#demo-repo-review-lead-perspective)
+- [Docs polish for reviewers](#docs-polish-for-reviewers)
 
 ---
 
@@ -732,3 +734,56 @@ Test coverage audit and three e2e suites — implement plan (location search, ra
 </details>
 
 **Summary:** Documented unit/integration gaps in [`architecture.md`](docs/engineering/architecture.md). Added three e2e suites under [`src/api/__tests__/e2e/`](src/api/__tests__/e2e/) with fixtures + fetch mock; `buildApp({ enableForecastCleanupOnListen })`; Vitest `fileParallelism: false`; `npm run test:integration:live`. ADR 004 + README updated. `npm run ci` green (59 tests).
+
+---
+
+## Docs and bootstrap tidy
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Architecture cleanup diagram; README structure/GraphiQL; tsconfig process types; remove src/index.ts; consolidate Fastify/Mercurius d.ts; fix Prisma mock types in tests.
+```
+
+</details>
+
+**Summary:** Layer diagram includes cleanup; removed request-wiring section. README: Commands removed, project layout as table, GraphiQL examples, `NOTES.md`. Deleted `src/index.ts`; entry `src/api/index.ts`. [`graphql/augmentations.d.ts`](src/api/graphql/augmentations.d.ts). tsconfig includes scripts/d.ts/vitest setup. Prisma test stubs use `unknown`. `npm run ci` green.
+
+---
+
+## Demo repo review (lead perspective)
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Please go through the whole app and let me know what  can I improve / simplify / cover / clear etc. Do not go super deep into every line, better focus on ideas as you would be lead / senior and you would like to present this as a repo for demo
+```
+
+</details>
+
+**Summary:** Lead-level demo review delivered in chat: reviewer journey, doc fixes (missing `QUESTIONS.md`), scoring narrative, test/doc polish, optional simplifications — no code changes in this step.
+
+---
+
+## Docs polish for reviewers
+
+<details>
+
+<summary>Prompt</summary>
+
+````
+1. Remove linked QUESTIONS.md
+2. Remove marine from docs or just describe that I didn't add it because of the higher volume and small value in showing my skills
+3. Add npm run ci to README 
+4. For me NOTES + architecture is a core, other can be listed in the 2nd order together: Six ADRs + long HISTORY.md ...
+5. Add this as an argument for Prisma7 The project uses Prisma 7 with the `better-sqlite3` driver adapter ...
+6. 
+````
+
+</details>
+
+**Summary:** Removed all `QUESTIONS.md` links; documented Marine omission (OQ-8, NOTES §3). README: Prisma 7/persistence paragraph, local `npm run ci`, doc tiers (NOTES + architecture first). Updated `docs/README.md`, architecture layout table, workflow skill.

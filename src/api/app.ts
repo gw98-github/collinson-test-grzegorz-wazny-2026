@@ -22,6 +22,7 @@ export async function buildApp(options?: BuildAppOptions) {
   runMigrations();
 
   const prisma = createPrismaClient();
+  // TODO: Here we can change the repository to use a different database, by creating a new class that implements the ForecastRepository interface
   const repository = new SqliteForecastRepository(prisma);
   const ttlMs = forecastCacheConfig.ttlHours * 60 * 60 * 1000;
 
@@ -33,12 +34,7 @@ export async function buildApp(options?: BuildAppOptions) {
   app.decorate("weather", weatherGatewayChain);
   app.decorate(
     "forecastCache",
-    new ForecastCacheService(
-      weatherGatewayChain,
-      repository,
-      ttlMs,
-      app.log,
-    ),
+    new ForecastCacheService(weatherGatewayChain, repository, ttlMs, app.log),
   );
 
   const forecastCleanupJob = new ForecastCleanupJob(

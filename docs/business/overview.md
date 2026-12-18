@@ -106,8 +106,7 @@ Other NFRs (performance SLAs, availability, security): **not specified** — do 
 | OQ-5 | Cache refresh | **Resolved:** lazy refresh with 6h default TTL (`forecastCache` in `src/infrastructure/config/index.ts`); stale fallback on provider errors. |
 | OQ-6 | GraphQL contract | **Resolved:** `Query.health`, `searchLocations(name, count?)`, `activityRankings(location: ForecastLocationInput!)` — see `src/api/graphql/schema.ts`. |
 | OQ-7 | Retention / old data | **Resolved:** background [`ForecastCleanupJob`](../../src/application/jobs/forecast-cleanup.job.ts) deletes stale `DailyForecast` rows by forecast date (`forecastCleanup` in `app.constants.ts`); `ForecastLocation` rows kept. |
-
-Record your own follow-ups in [QUESTIONS.md](../../QUESTIONS.md) at the project root.
+| OQ-8 | Surfing / Open-Meteo Marine | **Resolved for submission:** surfing uses wind and precipitation from the standard **forecast** API only. **Marine** (waves, swell) was not integrated — extra calls, rate limits, and coastal grid logic add volume without better demonstrating the skills this exercise targets (layered design, persistence, GraphQL, scoring). See [`surfing.scorer.ts`](../../src/domain/scorers/surfing.scorer.ts) and [NOTES.md](../../NOTES.md) §3. |
 
 ## Technical recommendations (not requirements)
 

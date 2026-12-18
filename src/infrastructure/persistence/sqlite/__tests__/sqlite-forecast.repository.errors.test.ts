@@ -16,7 +16,7 @@ const day: DailyForecastSlice = {
   windGusts10mMax: 20,
 };
 
-function repoWithPrisma(prisma: Partial<PrismaClient>): SqliteForecastRepository {
+function repoWithPrisma(prisma: unknown): SqliteForecastRepository {
   return new SqliteForecastRepository(prisma as PrismaClient);
 }
 

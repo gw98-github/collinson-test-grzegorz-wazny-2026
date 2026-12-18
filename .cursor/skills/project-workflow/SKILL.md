@@ -20,7 +20,7 @@ Any task in the `activity-weather-api` repository (implementation, docs, tooling
 
 1. Read relevant files in `docs/business/` — assignment requirements, not assumptions.
 2. Read applicable ADRs in `docs/adr/`.
-3. Do not invent business rules; mark gaps as TODO or OPEN QUESTION in docs or `QUESTIONS.md`.
+3. Do not invent business rules; mark gaps as TODO or open questions in `docs/business/overview.md` or `NOTES.md`.
 
 ## While coding
 

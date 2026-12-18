@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     "forecast daily.time missing or too short",
   );
 
-  console.log("OK: live Open-Meteo geocoding and forecast integration");
+  console.warn("OK: live Open-Meteo geocoding and forecast integration");
 }
 
 main().catch((err: unknown) => {

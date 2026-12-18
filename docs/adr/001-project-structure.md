@@ -13,7 +13,7 @@ The service covers weather ingestion, persistence, scoring, and GraphQL. We need
   - **`application/`** — ports, use-case services, application errors.
   - **`infrastructure/`** — config, persistence adapters, Open-Meteo, gateway chain.
   - **`api/`** — Fastify factory, GraphQL (Mercurius), server entry (`api/index.ts`).
-- **Bootstrap:** `src/index.ts` imports `api/index.ts` (listen). Composition (wiring ports to adapters) lives in **`api/app.ts`**.
+- **Bootstrap:** `src/api/index.ts` listens via Fastify. Composition (wiring ports to adapters) lives in **`api/app.ts`**.
 - **ESM** (`"type": "module"`). In **TypeScript source**, use **`.js` extensions in import paths** (`moduleResolution: NodeNext`).
 - **File naming** (suffixes, domain grouping): see [ADR 006](./006-layer-naming-and-simplification.md).
 - **Documentation:** `docs/business/`, `docs/adr/`, `docs/engineering/`; process notes in `HISTORY.md`.

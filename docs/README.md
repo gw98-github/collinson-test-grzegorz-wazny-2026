@@ -2,9 +2,16 @@
 
 ## Table of contents
 
+**Core**
+
+- [NOTES.md](../NOTES.md) — assumptions, discovery, trade-offs
+- [Application architecture](./engineering/architecture.md)
+
+**Supporting**
+
 - [Business requirements](./business/README.md)
 - [Architecture Decision Records (ADRs)](./adr/README.md)
-- [Application architecture](./engineering/architecture.md)
+- [Project history](../HISTORY.md) — optional prompt/decision log
 
 ## Layout
 
@@ -14,4 +21,4 @@
 | `adr/` | Engineering conventions for this repository |
 | `engineering/` | Runtime architecture, diagrams, inspecting the DB |
 
-Project entry points: [README](../README.md), [HISTORY](../HISTORY.md), [QUESTIONS](../QUESTIONS.md).
+Project entry point: [README](../README.md).

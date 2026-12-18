@@ -25,8 +25,9 @@ Cross-cutting concerns should stay minimal but consistent across the codebase.
 
 ### Testing
 
-- **TODO:** add a test runner when behavior is implemented (Vitest or Node test runner). Prioritize unit tests for ranking logic and weather/cache edge cases.
-- Run **`npm run lint`** and **`npm run build`** before release; CI pipeline **TODO**.
+- **Vitest** (`npm test`) for unit tests; scorer and weighted-score coverage under `src/activities/__tests__/`.
+- **TODO:** integration tests for weather providers and cache edge cases.
+- **GitHub Actions** (`.github/workflows/ci.yml`): on every push/PR, run **`npm run ci`** steps (`lint` → `test` → `build`) on Node 20.
 - Local bootstrap: **`./run.sh`** (prerequisites, deps, `.env`, dev server).
 
 ### Dependencies

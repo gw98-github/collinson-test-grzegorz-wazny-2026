@@ -74,6 +74,13 @@ See `.env.example`. Values are validated at startup via Zod (`src/config/env.ts`
 | `npm run lint:fix` | ESLint with auto-fix |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled `dist/index.js` (run `build` first) |
+| `npm test` | Run Vitest unit tests |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run ci` | Lint, test, and build (same as GitHub Actions) |
+
+### Continuous integration
+
+On every **push** and **pull request**, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm ci`, then `npm run lint`, `npm test`, and `npm run build` on Node.js 20.
 
 GraphiQL is available in development at `http://127.0.0.1:3000/graphiql` after the server starts.
 

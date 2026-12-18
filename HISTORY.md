@@ -16,6 +16,8 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Dynamic location and Zod validation](#dynamic-location-and-zod-validation)
 - [ForecastLocation rankings input and Zod issue type](#forecastlocation-rankings-input-and-zod-issue-type)
 - [Search result display names](#search-result-display-names)
+- [Vitest scorer unit tests](#vitest-scorer-unit-tests)
+- [GitHub Actions CI](#github-actions-ci)
 
 ---
 
@@ -476,3 +478,35 @@ When there is more than one result in searchLocations, return name as "name, cou
 </details>
 
 **Summary:** Extended Open-Meteo geocoding types with `admin2`–`admin4`. `formatPlaceDisplayName` joins non-empty parts; mapper applies it when the filtered result set has length &gt; 1, otherwise returns plain `name`.
+
+---
+
+## Vitest scorer unit tests
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Now its time for unit tests for scorers. Please add vitest. Cover all cases: Missing all params, Missing some below/above minWeightCoverage, All parameters, Weird numbers. If something is good to unify, simplify or change, let me know
+```
+
+</details>
+
+**Summary:** Added **Vitest** (`npm test`, `test:watch`), `weighted-score.test.ts` for coverage math, and parameterized `scorers.test.ts` for all four scorers. Build excludes `__tests__`. ADR 004 and README updated.
+
+---
+
+## GitHub Actions CI
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Please add tests for ci/cd on github actions and on push. 100% success rate is needed.
+```
+
+</details>
+
+**Summary:** Added `.github/workflows/ci.yml` (every push/PR: `npm ci`, lint, test, build on Node 20). Local **`npm run ci`** mirrors the pipeline. README and ADR 004 updated.

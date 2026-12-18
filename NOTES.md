@@ -102,8 +102,7 @@ Rules:
   - Add an API request that provides location data: [DONE]
     - Success ->return result (0, one or many cities/towns) [DONE]
     - Fail -> return Error that external api failed [DONE]
-- Add scoring tests
-- Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc.
+- Add scoring tests [DONE]
 - Store data:
   - What should I store?
   - Which db I should take? SQL/NoSQL?
@@ -112,6 +111,7 @@ Rules:
   - How often?
   - What I do with old data?
   - What if external API failed?
+- Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc.
 - Add integration tests
 - Optimize app, cover edge cases etc.
 

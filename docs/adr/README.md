@@ -10,3 +10,4 @@ Project-wide engineering conventions. Consult relevant ADRs before implementing 
 | [002](./002-typescript-and-validation.md) | TypeScript strict mode and Zod |
 | [003](./003-fastify-and-graphql.md) | Fastify plugins and GraphQL (Mercurius) |
 | [004](./004-cross-cutting.md) | Configuration, errors, logging, testing |
+| [005](./005-weather-persistence.md) | SQLite + Prisma forecast cache |

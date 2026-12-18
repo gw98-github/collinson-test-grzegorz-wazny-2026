@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scoringConfig } from "../../config/scoring.js";
+import { scoring } from "../../config/index.js";
 import {
   clamp,
   factorScore,
@@ -49,7 +49,7 @@ describe("weightedScoreFromFactors", () => {
       weightedScoreFromFactors(
         { a: 80, b: null, c: null },
         weights,
-        scoringConfig.minWeightCoverage,
+        scoring.minWeightCoverage,
       ),
     ).toBeNull();
   });
@@ -59,7 +59,7 @@ describe("weightedScoreFromFactors", () => {
       weightedScoreFromFactors(
         { a: 80, b: 60, c: null },
         weights,
-        scoringConfig.minWeightCoverage,
+        scoring.minWeightCoverage,
       ),
     ).toBe(73);
   });

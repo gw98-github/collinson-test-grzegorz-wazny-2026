@@ -19,6 +19,9 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Vitest scorer unit tests](#vitest-scorer-unit-tests)
 - [GitHub Actions CI](#github-actions-ci)
 - [Mercurius GraphQL validation errors](#mercurius-graphql-validation-errors)
+- [Weather forecast persistence](#weather-forecast-persistence)
+- [Simplicity diagrams and doc cleanup](#simplicity-diagrams-and-doc-cleanup)
+- [Prisma 7 stable upgrade](#prisma-7-stable-upgrade)
 
 ---
 
@@ -543,3 +546,51 @@ I think you overcomplicated it, please simplify it
 </details>
 
 **Summary:** Dropped `mercurius-validation.ts` and the extra unit test file; Mercurius unwrap is a small helper inline in `graphql/errors.ts` (check `originalError.errors` array, same as Mercurius default). HTTP tests kept.
+
+---
+
+## Weather forecast persistence
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+(Persistence plan approved: Prisma, TTL in config.) verify if everything was finished — execution stopped mid-way; finish what was not done.
+```
+
+</details>
+
+**Summary:** Completed SQLite + **Prisma** forecast cache: `ForecastRepository` port, `PrismaForecastRepository`, `ForecastCacheService` (TTL from `forecast-cache.ts` / `FORECAST_TTL_HOURS`, stale fallback), rankings wired via Mercurius context. Squashed to a **single** migration; removed duplicate repos/migrations from interrupted run. Tests: cache policy + Prisma round-trip; CI runs migrations. **ADR 005**; README and `run.sh` updated.
+
+---
+
+## Simplicity diagrams and doc cleanup
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Implement simplicity plan: unified config, sqlite folder, diagrams, fixes, OQ-3/OQ-6, db inspect docs.
+```
+
+</details>
+
+**Summary:** Single [`src/config/index.ts`](src/config/index.ts) (`env`, `geocoding`, `scoring`, `forecastCache`); TTL only in config. SQLite adapter under `src/storage/sqlite/` (`SqliteForecastRepository`). [`docs/engineering/architecture.md`](docs/engineering/architecture.md) with flow + sequence diagrams; `npm run db:studio`. Fixed `WeatherProviderError` test args and vitest global setup typing. OQ-3 per-day, OQ-6 queries resolved in business overview.
+
+---
+
+## Prisma 7 stable upgrade
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Use the newest stable version of prisma
+```
+
+</details>
+
+**Summary:** Upgraded to **Prisma 7.10.1** (stable; not 8.x RC). Added [`prisma7.config.ts`](prisma7.config.ts) for datasource URL; removed `url` from `schema.prisma`. Runtime `PrismaClient` via `@prisma/adapter-better-sqlite3` in [`database.ts`](src/storage/sqlite/database.ts). Repository test uses `createPrismaClient()`. **ADR 005**, README, and architecture inspect section updated. `npm run ci` green.

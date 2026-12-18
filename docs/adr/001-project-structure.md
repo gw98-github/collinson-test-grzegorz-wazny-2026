@@ -19,7 +19,7 @@ Example (`src/app.ts`):
 
 ```typescript
 import { graphqlPlugin } from "./graphql/plugin.js";
-import { env } from "./config/env.js";
+import { env } from "./config/index.js";
 ```
 
 ## Consequences

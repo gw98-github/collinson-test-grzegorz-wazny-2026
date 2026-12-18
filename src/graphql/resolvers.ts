@@ -1,6 +1,7 @@
-import { geocodingConfig } from "../config/geocoding.js";
+import { geocoding } from "../config/index.js";
 import { getActivityRankings } from "../ranking/ranking.service.js";
 import { searchLocations } from "../weather/location-search.service.js";
+import type { GraphqlContext } from "./context.js";
 import { parseGraphqlArgs } from "./validation/parse-args.js";
 import {
   activityRankingsArgsSchema,
@@ -14,12 +15,16 @@ export const resolvers = {
       const parsed = parseGraphqlArgs(searchLocationsArgsSchema, args);
       return searchLocations(
         parsed.name,
-        parsed.count ?? geocodingConfig.defaultResultCount,
+        parsed.count ?? geocoding.defaultResultCount,
       );
     },
-    activityRankings: (_root: unknown, args: unknown) => {
+    activityRankings: (
+      _root: unknown,
+      args: unknown,
+      context: GraphqlContext,
+    ) => {
       const parsed = parseGraphqlArgs(activityRankingsArgsSchema, args);
-      return getActivityRankings(parsed.location);
+      return getActivityRankings(parsed.location, context.forecastCache);
     },
   },
 };

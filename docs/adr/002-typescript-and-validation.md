@@ -10,7 +10,7 @@ The assessment must be TypeScript. Runtime validation is needed for config and f
 
 - **TypeScript `strict: true`** in `tsconfig.json`; production build via `tsconfig.build.json` → `dist/`.
 - **Zod** for:
-  - Environment variables (`src/config/env.ts`).
+  - Environment variables (`src/config/index.ts` → `env`).
   - Request/query inputs when using Fastify routes or validated payloads.
 - **fastify-type-provider-zod** on **encapsulated route plugins** (not the root app): global Zod serializers break Mercurius `/graphql` response schemas.
 - Prefer **`import type`** for type-only imports (ESLint enforced).

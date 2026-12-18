@@ -1,4 +1,4 @@
-import { scoringConfig } from "../config/scoring.js";
+import { scoring } from "../config/index.js";
 
 export function clamp(score: number): number {
   return Math.min(100, Math.max(0, score));
@@ -19,7 +19,7 @@ export function factorScore(
 export function weightedScoreFromFactors(
   factors: Record<string, number | null | undefined>,
   weights: Record<string, number>,
-  minCoverage: number = scoringConfig.minWeightCoverage,
+  minCoverage: number = scoring.minWeightCoverage,
 ): number | null {
   let totalWeight = 0;
   let availableWeight = 0;

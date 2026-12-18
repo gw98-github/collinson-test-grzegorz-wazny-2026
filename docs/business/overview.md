@@ -55,15 +55,15 @@ sequenceDiagram
 
   Client->>API: Request rankings for city/town
   API->>Store: Load cached forecast for location/window
-  alt Cache miss or stale (rules TBD)
+  alt Cache miss or stale beyond 6h TTL
     API->>OM: Fetch weather data
     API->>Store: Persist updated forecast
   end
-  API->>API: Score/rank activities per day
-  API-->>Client: Rankings for next 7 days
+  API->>API: Score activities per day
+  API-->>Client: Per-day scores for next 7 days
 ```
 
-Steps not specified in the brief (marked TODO below): geocoding city → coordinates, cache TTL/refresh policy, ranking algorithm.
+See [engineering architecture](../engineering/architecture.md) for detailed flows. Geocoding: `searchLocations` then `activityRankings` with coordinates.
 
 ## Business rules and constraints
 
@@ -80,9 +80,9 @@ Steps not specified in the brief (marked TODO below): geocoding city → coordin
 ## Functional requirements
 
 1. **FR-1** — Accept a city or town identifier sufficient to obtain a weather forecast (input format: **OPEN QUESTION**).
-2. **FR-2** — Return suitability **rankings** (ordering or scores — **OPEN QUESTION**) for each of the four activities across the next 7 days.
-3. **FR-3** — Integrate with Open-Meteo for weather data (**TODO**: which endpoints/parameters — not stated in brief).
-4. **FR-4** — Persist fetched weather data and serve from the store when appropriate (**TODO**: schema, freshness, invalidation — candidate’s design).
+2. **FR-2** — Return suitability **scores** (0–100 or `null` per day when data coverage is low) for each of the four activities, **one score per calendar day** for the next 7 days (implemented as `DayScore` in GraphQL).
+3. **FR-3** — Integrate with Open-Meteo geocoding and daily forecast APIs (see implementation under `src/weather/providers/open-meteo/`).
+4. **FR-4** — Persist fetched weather data and serve from the store when fresh enough; lazy refresh and schema described in [ADR 005](../adr/005-weather-persistence.md).
 5. **FR-5** — Expose functionality via **GraphQL**.
 
 ## Non-functional requirements (explicit in brief)
@@ -101,10 +101,10 @@ Other NFRs (performance SLAs, availability, security): **not specified** — do 
 |----|--------|--------|
 | OQ-1 | City/town resolution | Open-Meteo typically uses coordinates; geocoding provider and ambiguity (homonyms) not defined. |
 | OQ-2 | Ranking definition | No formula or scale (e.g. 1–10 vs relative order per day) in the brief. |
-| OQ-3 | Per-day vs aggregate | Whether clients need one ranking per day per activity, a single winner per activity, or both — **OPEN QUESTION**. |
-| OQ-4 | Storage technology | “Storage is your call” (assignment). |
-| OQ-5 | Cache refresh | When to refetch from Open-Meteo — **OPEN QUESTION**. |
-| OQ-6 | GraphQL contract | Query names, types, and pagination — **OPEN QUESTION** until designed. |
+| OQ-3 | Per-day vs aggregate | **Resolved:** **per-day only** — each activity returns `days: [DayScore!]!` (no single aggregate winner across the week). |
+| OQ-4 | Storage technology | **Resolved:** SQLite + Prisma ([ADR 005](../adr/005-weather-persistence.md)). |
+| OQ-5 | Cache refresh | **Resolved:** lazy refresh with 6h default TTL (`forecastCache` in `src/config/index.ts`); stale fallback on provider errors. |
+| OQ-6 | GraphQL contract | **Resolved:** `Query.health`, `searchLocations(name, count?)`, `activityRankings(location: ForecastLocationInput!)` — see `src/graphql/schema.ts`. |
 
 Record your own follow-ups in [QUESTIONS.md](../../QUESTIONS.md) at the project root.
 

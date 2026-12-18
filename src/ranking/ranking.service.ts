@@ -1,7 +1,7 @@
 import type { ActivityRankingsResult } from "../domain/ranking.types.js";
 import type { ForecastLocation } from "../domain/forecast-location.js";
 import { getAllScorers } from "../activities/registry.js";
-import { weatherProviderChain } from "../weather/providers/provider-chain.js";
+import type { ForecastCacheService } from "../weather/forecast-cache.service.js";
 
 function formatForecastLocationLabel(location: ForecastLocation): string {
   return `${location.latitude},${location.longitude}`;
@@ -9,8 +9,9 @@ function formatForecastLocationLabel(location: ForecastLocation): string {
 
 export async function getActivityRankings(
   location: ForecastLocation,
+  forecastCache: ForecastCacheService,
 ): Promise<ActivityRankingsResult> {
-  const forecast = await weatherProviderChain.fetchDailyForecast(location);
+  const forecast = await forecastCache.getDailyForecast(location);
   const locationLabel = formatForecastLocationLabel(location);
 
   const activities = getAllScorers().map((scorer) => ({

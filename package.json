@@ -14,9 +14,15 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
-    "ci": "npm run lint && npm test && npm run build"
+    "ci": "npm run lint && npm test && npm run build",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.10",
     "fastify-type-provider-zod": "^7.0.0",
@@ -26,9 +32,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
-    "@types/node": "^22.19.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
+    "prisma": "^7.10.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.0",

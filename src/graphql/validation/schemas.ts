@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { geocodingConfig } from "../../config/geocoding.js";
+import { geocoding } from "../../config/index.js";
 
 const latitudeSchema = z.number().min(-90).max(90);
 const longitudeSchema = z.number().min(-180).max(180);
@@ -21,7 +21,7 @@ export const searchLocationsArgsSchema = z.object({
     .number()
     .int()
     .positive()
-    .max(geocodingConfig.providerFetchCount)
+    .max(geocoding.providerFetchCount)
     .optional(),
 });
 

@@ -1,4 +1,4 @@
-import { geocodingConfig } from "../../../config/geocoding.js";
+import { geocoding } from "../../../config/index.js";
 import type { ForecastLocation } from "../../../domain/forecast-location.js";
 import type { PlaceRef } from "../../../domain/place-ref.js";
 import type { DailyForecastSlice } from "../../daily-forecast.types.js";
@@ -26,7 +26,7 @@ export class OpenMeteoAdapter extends WeatherProvider {
   readonly id = "open-meteo";
 
   async searchLocations(query: string, limit: number): Promise<PlaceRef[]> {
-    const fetchCount = Math.min(geocodingConfig.providerFetchCount, 100);
+    const fetchCount = Math.min(geocoding.providerFetchCount, 100);
     const params = new URLSearchParams({
       name: query,
       count: String(fetchCount),

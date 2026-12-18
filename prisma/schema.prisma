@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model ForecastLocation {
+  id             Int             @id @default(autoincrement())
+  latitude       Float
+  longitude      Float
+  fetchedAt      DateTime
+  dailyForecasts DailyForecast[]
+
+  @@unique([latitude, longitude])
+}
+
+model DailyForecast {
+  id               Int              @id @default(autoincrement())
+  locationId       Int
+  date             String
+  temperature2mMax Float?
+  temperature2mMin Float?
+  snowfallSum      Float?
+  rainSum          Float?
+  sunshineDuration Float?
+  windSpeed10mMax  Float?
+  windGusts10mMax  Float?
+  location         ForecastLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, date])
+}

@@ -1,8 +1,8 @@
 import { ACTIVITIES } from "../domain/activity.js";
-import { geocodingConfig } from "../config/geocoding.js";
+import { geocoding } from "../config/index.js";
 
 const activityEnum = ACTIVITIES.join("\n    ");
-const defaultSearchCount = geocodingConfig.defaultResultCount;
+const defaultSearchCount = geocoding.defaultResultCount;
 
 export const typeDefs = /* GraphQL */ `
   enum Activity {

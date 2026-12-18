@@ -78,7 +78,7 @@ GET https://api.open-meteo.com/v1/forecast?latitude=52.22977&longitude=21.01178&
 | What kind of requests should I create?                                                                                                         | X                                                                                                         | -                          | -                                                                                                                                             |
 | How should I store the data? Where I should store it?                                                                                          | X                                                                                                         | -                          | For MVP - no store. Later extend it.                                                                                                          |
 | What is a perfect and bad weather for skiing / surfing / outdoor sightseeing / indoor sightseeing?                                             | (I can do a research about others practices and how it should be mesured, but its a topic for discussion) | X                          | In MVP I'll make it as easy , later extend or change it.                                                                                      |
-| What if some of the parameters will be missing, how we should calculate the score?                                                             | -                                                                                                         | X                          | We can reply with null or try to calculate it only with parameters that we have. The first option is simplier, so I'll do it.                 |
+| What if some of the parameters will be missing, how we should calculate the score?                                                             | -                                                                                                         | X                          | We can reply with null or try to calculate it only with parameters that we have (with min. weight).                                           |
 
 ## 5. MVP
 
@@ -98,9 +98,9 @@ Rules:
 ## 6. Next steps:
 
 - Finalize business requirements:
-  - Extend API with all missing activities
-  - Add an API that provides location data:
-    - Success -> calculate score
+  - Extend API with all missing activities [DONE]
+  - Add an API request that provides location data:
+    - Success ->return result (one or many cities/towns)
     - Fail -> return Error that city/town wasn't found
 - Add scoring tests
 - Create Error handlers - External API Error + reason, Internal Error etc.
@@ -113,4 +113,50 @@ Rules:
   - What I do with old data?
   - What if external API failed?
 - Add integration tests
--
+- Optimize app, cover edge cases etc.
+
+## 7. Location
+
+**Here is my biggest assumption.** We can go both ways:
+
+1. List of cities/towns:
+
+**Pros:**
+
+- easier implementation
+- lower complexity
+- just one external API call instead of 2
+- better control over available locations and their data quality
+- easier to provide search suggestions and autocomplete
+- possibility to curate locations relevant to specific activities
+- independence from an external API
+- faster response time
+
+**Cons:**
+
+- a limited number of towns
+- limited list may not include all the places where you can surf and ski
+- the need to update or expand the list manually or using scripts
+- users cannot request arbitrary locations
+- effort required to create and maintain the dataset
+
+2. User types city/town name:
+
+**Pros:**
+
+- much broader geographical coverage
+- more options for users
+- no need to maintain a predefined list of cities
+- potentially better flexibility for future features
+
+**Cons:**
+
+- complex implementation
+- dependence on the external API
+- problems caused by typos or misspelled city names
+- missing locations in the external API
+- issues with duplicate place names
+- need to decide how to normalize and identify locations
+- handling a greater number of cases with external API
+
+**I decide to go with option 2 - It gives me a better opportunity to showcase my skills :D**

@@ -9,6 +9,7 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Open-Meteo discovery and HISTORY format](#open-meteo-discovery-and-history-format)
 - [London skiing MVP](#london-skiing-mvp)
 - [Four activities, no rank, no weathercode](#four-activities-no-rank-no-weathercode)
+- [Template Method and scorer registry](#template-method-and-scorer-registry)
 
 ---
 
@@ -342,3 +343,33 @@ Don't add unnecessary code - make it as simple as possible
 </details>
 
 **Summary:** Replaced `activityRanking` with `activityRankings` returning all `ACTIVITIES`; GraphQL enum is generated from the same constant. Dropped rank and `weathercode`; added surfing, outdoor, and indoor scorers (indoor = inverse of outdoor). One-line comments describe each weighted-average model.
+
+---
+
+## Template Method and scorer registry
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Step 1
+Ok, now I'd like you to wrap current solution with two patterns:
+1. template metod - abstract with compute metho
+2. strategy + registry - map with activity instances, and getActivityRankings doesnt change when adding new activities.
+
+Please create /activities with: activity-scorer.base.ts, weighted-score.ts, registry.ts, compute-activity-score.ts
+
+and inside of /activities add /scorers for each activity
+
+
+Step 2.
+I want to cover the case when some parameters are missing - please create logic if .75 of the weigth is provided -> calculate score, if there is less -> return null. Make this 0.75 be easly editable in global config.
+
+Step 3.
+Round the score to whole numbers
+```
+
+</details>
+
+**Summary:** Moved scoring into `src/activities/` (`ActivityScorerBase` template method + per-activity strategies and registry). `getActivityRankings` iterates `getAllScorers()` only. Partial factors use `scoringConfig.minWeightCoverage` (0.75), renormalized weighted average, and integer rounding; `score` may be null in API types and GraphQL.

@@ -9,7 +9,7 @@ export const typeDefs = /* GraphQL */ `
 
   type DayScore {
     date: String!
-    score: Float!
+    score: Int
   }
 
   type ActivityRanking {

@@ -2,7 +2,7 @@ import type { Activity } from "./activity.js";
 
 export type ActivityDayScore = {
   date: string;
-  score: number;
+  score: number | null;
 };
 
 export type ActivityRanking = {

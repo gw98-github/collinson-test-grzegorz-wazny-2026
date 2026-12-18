@@ -2,7 +2,7 @@
 
 Backend service for the Senior / Lead Engineer take-home exercise: given a city or town, rank how suitable the next 7 days are for skiing, surfing, and indoor/outdoor sightseeing using persisted Open-Meteo weather data. **GraphQL** API on **Node.js** and **TypeScript**.
 
-MVP: **London** only, all four activities scored for the next **7 days** (one Open-Meteo forecast per request, not persisted).
+MVP: **London** only, all four activities scored for the next **7 days** (one Open-Meteo forecast per request, not persisted). Scores are **whole numbers** (0–100), or **`null`** when fewer than **75%** of factor weights are available (`src/config/scoring.ts`).
 
 **Repository:** [github.com/gw98-github/collinson-test-grzegorz-wazny-2026](https://github.com/gw98-github/collinson-test-grzegorz-wazny-2026)
 
@@ -96,10 +96,11 @@ query {
 
 ```
 src/
-  app.ts           # Fastify app factory
-  index.ts         # Server entry
-  config/env.ts    # Environment (Zod)
-  graphql/         # Mercurius schema & plugin
+  activities/      # Scorer registry, template base, per-activity strategies
+  ranking/         # getActivityRankings orchestration
+  weather/         # Open-Meteo client
+  config/          # env + scoring thresholds
+  graphql/
 docs/
   business/        # Requirements from assignment
   adr/             # Architecture decision records

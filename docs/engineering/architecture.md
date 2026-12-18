@@ -156,6 +156,17 @@ sequenceDiagram
   API-->>Client: scores per activity per day
 ```
 
+## Testing layers
+
+| Layer | Location | Scope |
+|-------|----------|--------|
+| **Unit** | `src/**/__tests__/*.test.ts` (except e2e) | Domain scorers/utils, cache service with port stubs, cleanup job, repository validation/mocks, GraphQL error formatter |
+| **Integration** | SQLite repo tests, optional future adapter tests | Real `test.db` from Vitest global setup; Prisma round-trips |
+| **E2E (in CI)** | [`src/api/__tests__/e2e/*.e2e.test.ts`](../../src/api/__tests__/e2e/) | Full [`buildApp`](../../src/api/app.ts) stack: location search, rankings + persistence, lifecycle + cleanup (`enableForecastCleanupOnListen`); mocked `fetch` fixtures in `e2e/fixtures/` |
+| **Live integration (manual)** | `npm run test:integration:live` | Real Open-Meteo HTTP smoke check; not run in GitHub Actions |
+
+Recommended **unit/integration gaps** to add later (not in e2e): Open-Meteo mappers, `http-error`, `WeatherGatewayChain`, `location-search` / `ranking` services, `formatGraphqlErrors` for provider errors.
+
 ## Inspecting SQLite data
 
 After calling `activityRankings` for a coordinate pair you should see:

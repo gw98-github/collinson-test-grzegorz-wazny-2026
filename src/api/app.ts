@@ -14,7 +14,11 @@ import { SqliteForecastRepository } from "../infrastructure/persistence/sqlite/s
 import { weatherGatewayChain } from "../infrastructure/weather/weather-gateway.chain.js";
 import { graphqlPlugin } from "./graphql/plugin.js";
 
-export async function buildApp() {
+export type BuildAppOptions = {
+  enableForecastCleanupOnListen?: boolean;
+};
+
+export async function buildApp(options?: BuildAppOptions) {
   runMigrations();
 
   const prisma = createPrismaClient();
@@ -42,7 +46,9 @@ export async function buildApp() {
     forecastCleanupConfig,
     app.log,
   );
-  if (env.NODE_ENV !== "test") {
+  const enableForecastCleanupOnListen =
+    options?.enableForecastCleanupOnListen ?? env.NODE_ENV !== "test";
+  if (enableForecastCleanupOnListen) {
     app.addHook("onListen", () => {
       forecastCleanupJob.start();
     });

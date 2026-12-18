@@ -25,9 +25,10 @@ Cross-cutting concerns should stay minimal but consistent across the codebase.
 
 ### Testing
 
-- **Vitest** (`npm test`) for unit tests; scorer and scoring utils under `src/domain/scorers/__tests__/`.
-- Forecast cache policy tests under `src/application/services/__tests__/`; SQLite repository round-trip under `src/infrastructure/persistence/sqlite/__tests__/`.
-- **TODO:** integration tests for live Open-Meteo HTTP edge cases.
+- **Vitest** (`npm test`) for unit tests, SQLite repository tests, and **HTTP e2e** suites under `src/api/__tests__/e2e/` (`buildApp` + `app.inject`, mocked Open-Meteo `fetch`). Scorers under `src/domain/scorers/__tests__/`.
+- Forecast cache policy tests under `src/application/services/__tests__/`; GraphQL validation under `src/api/graphql/__tests__/`.
+- **Optional live integration** (not in CI): `npm run test:integration:live` hits real Open-Meteo geocoding and forecast endpoints (`scripts/live-open-meteo-integration.ts`).
+- Vitest uses `fileParallelism: false` so suites share one `test.db` safely.
 - **GitHub Actions** (`.github/workflows/ci.yml`): on every push/PR, run **`npm run ci`** steps (`lint` → `test` → `build`) on Node 20.
 - Local bootstrap: **`./run.sh`** (prerequisites, deps, `.env`, dev server).
 

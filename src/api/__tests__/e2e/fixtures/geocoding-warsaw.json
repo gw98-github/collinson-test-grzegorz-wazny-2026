@@ -1,0 +1,35 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "name": "Warsaw",
+      "latitude": 52.2297,
+      "longitude": 21.0122,
+      "feature_code": "PPLC",
+      "country_code": "PL",
+      "country": "Poland",
+      "timezone": "Europe/Warsaw"
+    },
+    {
+      "id": 2,
+      "name": "Warsaw",
+      "latitude": 52.1,
+      "longitude": 21.2,
+      "feature_code": "PPL",
+      "country_code": "PL",
+      "country": "Poland",
+      "admin1": "Masovian Voivodeship",
+      "timezone": "Europe/Warsaw"
+    },
+    {
+      "id": 99,
+      "name": "Abandoned Warsaw",
+      "latitude": 52.0,
+      "longitude": 21.0,
+      "feature_code": "PPLW",
+      "country_code": "PL",
+      "country": "Poland",
+      "timezone": "Europe/Warsaw"
+    }
+  ]
+}

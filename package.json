@@ -14,6 +14,7 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration:live": "tsx scripts/live-open-meteo-integration.ts",
     "ci": "npm run lint && npm test && npm run build",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",

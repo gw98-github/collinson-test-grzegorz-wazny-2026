@@ -112,7 +112,7 @@ Rules:
   - What I do with old data? [DONE]
   - What if external API failed? [DONE]
 - Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc. [DONE]
-- Add missing unit, integration and e2e tests
+- Add missing unit, integration and e2e tests [DONE]
 - Optimize app, cover edge cases etc. [DONE]
 - Wrap it into docker
 

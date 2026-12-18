@@ -83,8 +83,9 @@ Details: [docs/engineering/architecture.md](./docs/engineering/architecture.md).
 | `npm run lint:fix`   | ESLint with auto-fix                                 |
 | `npm run build`      | Compile TypeScript to `dist/`                        |
 | `npm start`          | Run compiled `dist/index.js` (run `build` first)     |
-| `npm test`           | Run Vitest unit tests                                |
+| `npm test`           | Vitest unit tests + HTTP e2e (mocked Open-Meteo)     |
 | `npm run test:watch` | Vitest in watch mode                                 |
+| `npm run test:integration:live` | Optional smoke test against live Open-Meteo (not in CI) |
 | `npm run ci` | Lint, test, and build (same as GitHub Actions) |
 | `npm run db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
 | `npm run db:studio` | Open Prisma Studio on `DATABASE_URL` |

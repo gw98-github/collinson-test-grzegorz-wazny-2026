@@ -28,6 +28,7 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Remove in-memory repository](#remove-in-memory-repository)
 - [Forecast cleanup job](#forecast-cleanup-job)
 - [PersistenceError and repository guards](#persistenceerror-and-repository-guards)
+- [E2E suites and test matrix](#e2e-suites-and-test-matrix)
 
 ---
 
@@ -715,3 +716,19 @@ Now its time to also cover persistance erros, please create PersistenceError and
 </details>
 
 **Summary:** Added [`PersistenceError`](src/application/errors/persistence.error.ts) with `runPersistence`; SQLite repo validates dates/duplicates/`fetchedAt` and wraps Prisma failures; GraphQL maps `PERSISTENCE_ERROR` → HTTP 503. Tests for repo, cache fallback, and error formatter. ADR 004 + architecture updated.
+
+---
+
+## E2E suites and test matrix
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Test coverage audit and three e2e suites — implement plan (location search, rankings+persistence, lifecycle+cleanup; live Open-Meteo script optional).
+```
+
+</details>
+
+**Summary:** Documented unit/integration gaps in [`architecture.md`](docs/engineering/architecture.md). Added three e2e suites under [`src/api/__tests__/e2e/`](src/api/__tests__/e2e/) with fixtures + fetch mock; `buildApp({ enableForecastCleanupOnListen })`; Vitest `fileParallelism: false`; `npm run test:integration:live`. ADR 004 + README updated. `npm run ci` green (59 tests).

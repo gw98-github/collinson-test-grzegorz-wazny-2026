@@ -40,7 +40,7 @@ fi
 mkdir -p data
 
 echo "Validating environment configuration..."
-npx tsx -e "import { env } from './src/config/index.ts'; console.log('Environment OK (PORT=' + env.PORT + ')');"
+npx tsx -e "import { env } from './src/infrastructure/config/index.ts'; console.log('Environment OK (PORT=' + env.PORT + ')');"
 
 echo "Applying database migrations..."
 npm run db:migrate

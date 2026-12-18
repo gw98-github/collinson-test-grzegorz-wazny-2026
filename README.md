@@ -2,7 +2,7 @@
 
 Backend service for the Senior / Lead Engineer take-home exercise: given a city or town, rank how suitable the next 7 days are for skiing, surfing, and indoor/outdoor sightseeing using persisted Open-Meteo weather data. **GraphQL** API on **Node.js** and **TypeScript**.
 
-Flow: **`searchLocations`** (live geocoding) → **`activityRankings(location: { latitude, longitude })`** for all four activities over the next **7 days**. Forecasts are **cached in SQLite** (Prisma): refreshes from Open-Meteo when older than **`forecastCache.ttlHours`** (**6 hours** in [`src/config/index.ts`](src/config/index.ts)). If refresh fails, **stale cache** is served when available. **Per-day** scores are **0–100** integers, or **`null`** when fewer than **75%** of factor weights are available (`scoring` in config). GraphQL arguments are validated with **Zod** at resolver boundaries. See [architecture](./docs/engineering/architecture.md) for diagrams and how to inspect the database.
+Flow: **`searchLocations`** (live geocoding) → **`activityRankings(location: { latitude, longitude })`** for all four activities over the next **7 days**. Forecasts are **cached in SQLite** (Prisma): refreshes from Open-Meteo when older than **`forecastCache.ttlHours`** (**6 hours** in [`src/infrastructure/config/index.ts`](src/infrastructure/config/index.ts)). If refresh fails, **stale cache** is served when available. **Per-day** scores are **0–100** integers, or **`null`** when fewer than **75%** of factor weights are available (`scoring` in config). GraphQL arguments are validated with **Zod** at resolver boundaries. See [architecture](./docs/engineering/architecture.md) for diagrams and how to inspect the database.
 
 **Repository:** [github.com/gw98-github/collinson-test-grzegorz-wazny-2026](https://github.com/gw98-github/collinson-test-grzegorz-wazny-2026)
 
@@ -53,7 +53,7 @@ chmod +x run.sh   # first time on Unix-like systems
 ./run.sh
 ```
 
-The script checks Node.js 20+, installs dependencies if `node_modules` is missing, ensures `.env` exists (copies from `.env.example` if needed), validates configuration via `src/config/index.ts`, applies migrations, then runs `npm run dev`.
+The script checks Node.js 20+, installs dependencies if `node_modules` is missing, ensures `.env` exists (copies from `.env.example` if needed), validates configuration via `src/infrastructure/config/index.ts`, applies migrations, then runs `npm run dev`.
 
 ## Environment configuration
 
@@ -64,7 +64,7 @@ The script checks Node.js 20+, installs dependencies if `node_modules` is missin
 | `NODE_ENV` | `development` | `development` \| `production` \| `test` |
 | `DATABASE_URL` | `file:./data/weather.db` | SQLite URL for forecast cache |
 
-App tuning (TTL, geocoding limits, scoring threshold) lives in **`src/config/index.ts`**, not env. See `.env.example`. Environment variables are validated at startup via Zod in `src/config/index.ts`.
+App tuning (TTL, geocoding limits, **`scoring.minWeightCoverage`**) lives in **`src/infrastructure/config/app.constants.ts`**, not env. See `.env.example`. Environment variables are validated at startup via Zod in `src/infrastructure/config/index.ts`.
 
 ### Inspecting the database
 
@@ -120,30 +120,30 @@ query {
 
 No matching cities/towns returns `{ searchLocations: [] }`. Invalid GraphQL arguments return `extensions.code: BAD_USER_INPUT` with `issues` (HTTP **400**). Open-Meteo HTTP failures (including 429) return GraphQL errors with `extensions.code: WEATHER_PROVIDER_ERROR` and `upstreamStatus`.
 
-`searchLocations` returns **cities and towns only** (GeoNames populated-place feature codes); Open-Meteo is asked for up to `geocoding.providerFetchCount` (50) rows, filtered, then sliced to `count` (default `geocoding.defaultResultCount` in [`src/config/index.ts`](src/config/index.ts)). When more than one place is returned, each `name` is `name, country, admin1, …` with only non-empty admin levels included.
+`searchLocations` returns **cities and towns only** (GeoNames populated-place feature codes); Open-Meteo is asked for up to `geocoding.providerFetchCount` (50) rows, filtered, then sliced to `count` (default `geocoding.defaultResultCount` in [`src/infrastructure/config/index.ts`](src/infrastructure/config/index.ts)). When more than one place is returned, each `name` is `name, country, admin1, …` with only non-empty admin levels included.
 
 ## Project structure
 
 ```
 src/
-  activities/      # Scorer registry, template base, per-activity strategies
-  ranking/         # getActivityRankings orchestration
-  weather/         # Provider chain, forecast cache service, geocoding
-  storage/         # ForecastRepository port, in-memory test fake
-  storage/sqlite/  # SQLite + Prisma adapter (replaceable)
-  domain/          # PlaceRef, ForecastLocation, ranking types
-  errors/          # ValidationError, WeatherProviderError
-  config/          # index.ts — env, geocoding, scoring, forecastCache
-  graphql/         # schema, resolvers, Zod parse-args
-prisma/            # Schema and migrations (SQLite)
+  domain/              # types/, activity.constants.ts, scorers/, scoring.utils.ts
+  application/         # Ports (*.repository.ts, weather.gateway.ts), *.service.ts
+  infrastructure/      # config/, persistence/sqlite, weather/
+  api/                 # Fastify buildApp, GraphQL (Mercurius), server entry
+  index.ts             # Boots api/index.ts
+prisma/                # Schema and migrations (SQLite)
+```
+
 docs/
   business/        # Requirements from assignment
-  adr/             # Architecture decision records
+  adr/             # Architecture decision records (see ADR 006 for naming)
   engineering/     # Architecture diagrams
 run.sh             # Local bootstrap and dev start
 HISTORY.md         # Prompt/decision log
 QUESTIONS.md       # Your open questions
 ```
+
+Naming conventions: [docs/adr/006-layer-naming-and-simplification.md](docs/adr/006-layer-naming-and-simplification.md).
 
 ## Documentation
 

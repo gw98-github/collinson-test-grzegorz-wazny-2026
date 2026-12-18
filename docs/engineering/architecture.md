@@ -5,68 +5,92 @@
 ```mermaid
 flowchart TB
   Client[HTTP client]
-  Fastify[Fastify]
-  Mercurius[Mercurius GraphQL]
-  Resolvers[resolvers.ts]
-  subgraph services [Services]
+  subgraph api [API]
+    Fastify[Fastify]
+    Mercurius[Mercurius GraphQL]
+    Resolvers[resolvers]
+    App[buildApp composition]
+  end
+  subgraph application [Application]
     LocationSearch[location-search.service]
-    Ranking[getActivityRankings]
+    Ranking[ranking.service]
     ForecastCache[ForecastCacheService]
-    Scorers[activity scorers]
+    Ports[Ports: ForecastRepository, WeatherGateway]
   end
-  subgraph ports [Ports]
-    ForecastRepo[ForecastRepository]
-    WeatherProv[WeatherProvider]
+  subgraph domain [Domain]
+    Scorers[scorers]
+    Types[types and constants]
   end
-  subgraph adapters [Adapters]
+  subgraph infrastructure [Infrastructure]
     SqliteRepo[SqliteForecastRepository]
     OpenMeteo[OpenMeteoAdapter]
+    Chain[WeatherGatewayChain]
+    Config[config]
   end
   SQLite[(SQLite file)]
   OM[Open-Meteo API]
   Client --> Fastify
   Fastify --> Mercurius
   Mercurius --> Resolvers
+  App --> Fastify
   Resolvers --> LocationSearch
   Resolvers --> Ranking
-  LocationSearch --> WeatherProv
+  LocationSearch --> Ports
   Ranking --> ForecastCache
   Ranking --> Scorers
-  ForecastCache --> ForecastRepo
-  ForecastCache --> WeatherProv
-  SqliteRepo -.-> ForecastRepo
-  OpenMeteo -.-> WeatherProv
+  ForecastCache --> Ports
+  SqliteRepo -.-> Ports
+  Chain -.-> Ports
+  OpenMeteo --> Chain
   SqliteRepo --> SQLite
-  OpenMeteo --> OM
-  WeatherProv --> OpenMeteo
+  Chain --> OM
 ```
 
-| Piece | Role |
-|-------|------|
-| [`ForecastRepository`](../../src/storage/forecast.repository.ts) | Port: load/save a 7-day forecast bundle for lat/lon. |
-| [`SqliteForecastRepository`](../../src/storage/sqlite/sqlite-forecast.repository.ts) | SQLite implementation (Prisma). Swap this folder to change DB. |
-| [`ForecastCacheService`](../../src/weather/forecast-cache.service.ts) | TTL, fetch vs cache, stale fallback on provider errors. |
-| [`ProviderChain`](../../src/weather/providers/provider-chain.ts) | Live Open-Meteo HTTP (geocoding + forecast). |
+| Layer | Folder | Responsibility |
+|-------|--------|----------------|
+| Domain | [`src/domain/`](../../src/domain/) | [`types/`](../../src/domain/types/), [`activity.constants.ts`](../../src/domain/activity.constants.ts), [`scorers/`](../../src/domain/scorers/), [`scoring.utils.ts`](../../src/domain/scoring.utils.ts). |
+| Application | [`src/application/`](../../src/application/) | [`ForecastRepository`](../../src/application/ports/forecast.repository.ts), [`WeatherGateway`](../../src/application/ports/weather.gateway.ts), cache/search/ranking services. |
+| Infrastructure | [`src/infrastructure/`](../../src/infrastructure/) | [`persistence/sqlite/`](../../src/infrastructure/persistence/sqlite/), [`weather-gateway.chain.ts`](../../src/infrastructure/weather/weather-gateway.chain.ts), config. |
+| API | [`src/api/`](../../src/api/) | [`buildApp`](../../src/api/app.ts), GraphQL plugin, resolvers. |
+
+Naming conventions: [ADR 006](../adr/006-layer-naming-and-simplification.md).
+
+## Patterns used (and why)
+
+| Pattern | Where | Why (from product / notes) |
+|--------|--------|----------------------------|
+| **Layered architecture** (API → Application → Domain ← Infrastructure) | [`src/api/`](../../src/api/), [`application/`](../../src/application/), [`domain/`](../../src/domain/), [`infrastructure/`](../../src/infrastructure/) | Separate GraphQL/HTTP, use cases, business rules, and I/O so scoring stays testable without the network ([ADR 001](../adr/001-project-structure.md)); aligns with “separate query logic and data operations” ([NOTES.md](../../NOTES.md) §5). |
+| **Ports and adapters** | [`ForecastRepository`](../../src/application/ports/forecast.repository.ts), [`WeatherGateway`](../../src/application/ports/weather.gateway.ts) + SQLite / Open-Meteo impls | Swap SQLite or weather provider without changing rankings/cache ([ADR 005](../adr/005-weather-persistence.md)); keeps domain free of Prisma/HTTP. |
+| **Repository** | [`SqliteForecastRepository`](../../src/infrastructure/persistence/sqlite/sqlite-forecast.repository.ts) | Forecast cache persistence (1:N location → daily rows, SQL for simple relations — [NOTES.md](../../NOTES.md) §8). [`ForecastCacheService`](../../src/application/services/forecast-cache.service.ts) tests use an inline port stub, not a second adapter. |
+| **Gateway + adapter** | [`OpenMeteoAdapter`](../../src/infrastructure/weather/open-meteo/open-meteo.adapter.ts), [`WeatherGatewayChain`](../../src/infrastructure/weather/weather-gateway.chain.ts) | Hide Open-Meteo HTTP behind one application port; chain allows fallback providers later (TODO in chain). Live geocoding ([NOTES.md](../../NOTES.md) §7 — option 2, user-typed city). |
+| **Application services (use cases)** | [`location-search.service.ts`](../../src/application/services/location-search.service.ts), [`forecast-cache.service.ts`](../../src/application/services/forecast-cache.service.ts), [`ranking.service.ts`](../../src/application/services/ranking.service.ts) | Thin orchestration: validate/query path vs cache TTL vs score all activities per day. |
+| **Lazy cache + stale fallback** | [`forecast-cache.service.ts`](../../src/application/services/forecast-cache.service.ts) + [`app.constants.ts`](../../src/infrastructure/config/app.constants.ts) `forecastCache.ttlHours` | Avoid calling Open-Meteo every request (rate limits, cost, latency — [NOTES.md](../../NOTES.md) §8); on refresh failure, serve last good bundle ([ADR 005](../adr/005-weather-persistence.md)). |
+| **Strategy (per activity)** | [`domain/scorers/*.scorer.ts`](../../src/domain/scorers/) + [`activity-scorers.registry.ts`](../../src/domain/activity-scorers.registry.ts) | Four activities, different factor weights/rules; registry returns all scorers for rankings (assignment scope). Indoor inverts outdoor score. |
+| **Weighted score + coverage rule** | [`scoring.utils.ts`](../../src/domain/scoring.utils.ts), `scoring.minWeightCoverage` in [`app.constants.ts`](../../src/infrastructure/config/app.constants.ts) | Weighted average of factor sub-scores ([NOTES.md](../../NOTES.md) §5); return `null` when too many inputs missing (OQ / NOTES §4 — “reply with null or min weight”; implemented as 75% weight coverage). |
+| **Mapper** | [`open-meteo/*.mapper.ts`](../../src/infrastructure/weather/open-meteo/), [`sqlite-forecast.mapper.ts`](../../src/infrastructure/persistence/sqlite/sqlite-forecast.mapper.ts) | Keep provider/DB shapes out of domain types. |
+| **Composition root** | [`api/app.ts`](../../src/api/app.ts) | Wire Prisma repo, gateway chain, cache service, GraphQL plugin in one place. |
+| **Zod at API boundary** | [`api/graphql/validation/`](../../src/api/graphql/validation/) | Single validation for GraphQL args ([ADR 002](../adr/002-typescript-and-validation.md)). |
+| **Typed application errors → GraphQL extensions** | [`application/errors/`](../../src/application/errors/), [`api/graphql/errors.ts`](../../src/api/graphql/errors.ts) | `BAD_USER_INPUT`, `WEATHER_PROVIDER_ERROR` with upstream status ([NOTES.md](../../NOTES.md) §6). |
 
 ## Request wiring and context
 
 ```mermaid
 sequenceDiagram
-  participant Index as index.ts
+  participant Index as src/index.ts
   participant App as buildApp
   participant GQL as graphqlPlugin
   participant Req as POST /graphql
 
   Index->>App: buildApp
   App->>App: runMigrations, create SqliteForecastRepository
-  App->>App: decorate forecastCache on Fastify instance
+  App->>App: decorate weather + forecastCache on Fastify
   App->>GQL: register Mercurius
-  Note over GQL: context returns forecastCache from request.server
+  Note over GQL: context: forecastCache, weather
   Req->>GQL: GraphQL operation
-  GQL->>GQL: resolvers use context.forecastCache
+  GQL->>GQL: resolvers use context
 ```
 
-Code: [`buildApp`](../../src/app.ts) → [`graphql/plugin.ts`](../../src/graphql/plugin.ts) `context` → [`GraphqlContext`](../../src/graphql/context.ts).
+Code: [`buildApp`](../../src/api/app.ts) → [`graphql/plugin.ts`](../../src/api/graphql/plugin.ts) `context` → [`GraphqlContext`](../../src/api/graphql/context.ts).
 
 ## Sequence: `searchLocations`
 
@@ -78,23 +102,23 @@ sequenceDiagram
   participant API as GraphQL
   participant Zod as Zod parse-args
   participant Search as location-search.service
-  participant Chain as ProviderChain
+  participant Chain as WeatherGatewayChain
   participant OM as Open-Meteo geocoding
 
   Client->>API: searchLocations(name, count?)
   API->>Zod: validate args
-  API->>Search: searchLocations
+  API->>Search: searchLocations(weather, name, count)
   Search->>Chain: searchLocations
-  Chain->>OM: HTTP geocoding
+  Chain->>OM: HTTP
   OM-->>Chain: places
-  Chain-->>Search: PlaceRef list
-  Search-->>API: filtered/disambiguated names
-  API-->>Client: PlaceRef array or empty
+  Chain-->>Search: PlaceRef[]
+  Search-->>API: PlaceRef[]
+  API-->>Client: JSON
 ```
 
 ## Sequence: `activityRankings`
 
-Uses SQLite cache + forecast API. Config TTL: [`forecastCache.ttlHours`](../../src/config/index.ts) (default 6h).
+Uses SQLite cache + forecast API. Config TTL: [`forecastCache.ttlHours`](../../src/infrastructure/config/app.constants.ts) (default 6h).
 
 ```mermaid
 sequenceDiagram
@@ -103,31 +127,22 @@ sequenceDiagram
   participant Rank as ranking.service
   participant Cache as ForecastCacheService
   participant Repo as SqliteForecastRepository
-  participant OM as Open-Meteo forecast
-  participant Score as scorers
+  participant Chain as WeatherGatewayChain
+  participant Score as activity scorers
 
   Client->>API: activityRankings(location)
   API->>Rank: getActivityRankings(location, forecastCache)
   Rank->>Cache: getDailyForecast
-  Cache->>Repo: findBundle
-  alt Cache fresh within TTL
+  alt cache fresh
+    Cache->>Repo: findBundle
     Repo-->>Cache: days
-    Cache-->>Rank: days
-  else Miss or stale
-    Cache->>OM: fetchDailyForecast
-    alt Provider OK
-      OM-->>Cache: 7 days
-      Cache->>Repo: upsertBundle
-      Cache-->>Rank: days
-    else Provider error and stale exists
-      OM-->>Cache: error
-      Cache-->>Rank: stale days
-    else Provider error no cache
-      OM-->>Cache: error
-      Cache-->>Rank: throw WeatherProviderError
-    end
+  else stale or miss
+    Cache->>Chain: fetchDailyForecast
+    Chain-->>Cache: days
+    Cache->>Repo: upsertBundle
   end
-  Rank->>Score: compute per day
+  Cache-->>Rank: DailyForecastSlice[]
+  Rank->>Score: score per day
   Rank-->>API: ActivityRankings
   API-->>Client: scores per activity per day
 ```
@@ -145,6 +160,6 @@ After calling `activityRankings` for a coordinate pair you should see:
 npm run db:studio
 ```
 
-Opens Prisma Studio on the database from `DATABASE_URL` (URL is defined in [`prisma7.config.ts`](../../prisma7.config.ts); runtime client uses the Better SQLite3 driver adapter in [`database.ts`](../../src/storage/sqlite/database.ts)).
+Opens Prisma Studio on the database from `DATABASE_URL` (URL is defined in [`prisma7.config.ts`](../../prisma7.config.ts); runtime client uses the Better SQLite3 driver adapter in [`database.ts`](../../src/infrastructure/persistence/sqlite/database.ts)).
 
 **CLI:** SQLite shell on the file path from `DATABASE_URL` (e.g. `data/weather.db`). Table names: `ForecastLocation`, `DailyForecast`. On Windows, [DB Browser for SQLite](https://sqlitebrowser.org/) is a simple alternative to the `sqlite3` binary.

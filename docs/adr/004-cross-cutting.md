@@ -11,7 +11,7 @@ Cross-cutting concerns should stay minimal but consistent across the codebase.
 ### Configuration
 
 - **dotenv** loads `.env` in development; production should use real environment variables.
-- Document variables in `.env.example`. Parsed via Zod in `src/config/index.ts` (`env` object). App constants (geocoding, scoring, cache TTL) live in the same file.
+- Document variables in `.env.example`. Parsed via Zod in `src/infrastructure/config/index.ts` (`env` object). Tuneables (geocoding, cache TTL, `scoring.minWeightCoverage`) live in `src/infrastructure/config/app.constants.ts`.
 
 ### Logging
 
@@ -25,8 +25,8 @@ Cross-cutting concerns should stay minimal but consistent across the codebase.
 
 ### Testing
 
-- **Vitest** (`npm test`) for unit tests; scorer and weighted-score coverage under `src/activities/__tests__/`.
-- Forecast cache policy tests under `src/weather/__tests__/`; SQLite repository round-trip under `src/storage/sqlite/__tests__/`.
+- **Vitest** (`npm test`) for unit tests; scorer and scoring utils under `src/domain/scorers/__tests__/`.
+- Forecast cache policy tests under `src/application/services/__tests__/`; SQLite repository round-trip under `src/infrastructure/persistence/sqlite/__tests__/`.
 - **TODO:** integration tests for live Open-Meteo HTTP edge cases.
 - **GitHub Actions** (`.github/workflows/ci.yml`): on every push/PR, run **`npm run ci`** steps (`lint` → `test` → `build`) on Node 20.
 - Local bootstrap: **`./run.sh`** (prerequisites, deps, `.env`, dev server).

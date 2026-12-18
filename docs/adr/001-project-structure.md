@@ -1,28 +1,35 @@
 # ADR 001: Project structure and modules
 
-**Status:** Accepted
+**Status:** Accepted (updated for layered layout)
 
 ## Context
 
-The service will grow around weather ingestion, persistence, scoring, and GraphQL. We need a small, obvious layout without premature layering.
+The service covers weather ingestion, persistence, scoring, and GraphQL. We need a clear layout that separates business rules, use cases, adapters, and HTTP/GraphQL without heavy ceremony.
 
 ## Decision
 
-- **Runtime code** lives under `src/`.
-- **Entry:** `src/index.ts` (listen) and `src/app.ts` (Fastify factory).
-- **By concern:** `src/config/`, `src/graphql/`, and future folders such as `src/weather/`, `src/storage/`, `src/ranking/` as features arrive.
-- **One module per file** where practical; colocate GraphQL types/resolvers with their domain when the schema grows.
-- **ESM** (`"type": "module"`). In **TypeScript source** (`.ts`), use **`.js` extensions in import paths** — required by `moduleResolution: NodeNext` (they refer to emitted files under `dist/`, not separate `.js` sources).
-- **Documentation:** `docs/business/`, `docs/adr/`; process notes in `HISTORY.md`.
+- **Runtime code** lives under `src/` in four layers:
+  - **`domain/`** — types, constants, activity scorers (no I/O, no framework imports).
+  - **`application/`** — ports, use-case services, application errors.
+  - **`infrastructure/`** — config, persistence adapters, Open-Meteo, gateway chain.
+  - **`api/`** — Fastify factory, GraphQL (Mercurius), server entry (`api/index.ts`).
+- **Bootstrap:** `src/index.ts` imports `api/index.ts` (listen). Composition (wiring ports to adapters) lives in **`api/app.ts`**.
+- **ESM** (`"type": "module"`). In **TypeScript source**, use **`.js` extensions in import paths** (`moduleResolution: NodeNext`).
+- **File naming** (suffixes, domain grouping): see [ADR 006](./006-layer-naming-and-simplification.md).
+- **Documentation:** `docs/business/`, `docs/adr/`, `docs/engineering/`; process notes in `HISTORY.md`.
 
-Example (`src/app.ts`):
+Dependency rule: **domain** ← **application** ← **infrastructure** / **api**. Domain never imports outer layers.
+
+Example (`api/app.ts`):
 
 ```typescript
-import { graphqlPlugin } from "./graphql/plugin.js";
-import { env } from "./config/index.js";
+import { ForecastCacheService } from "../application/services/forecast-cache.service.js";
+import { SqliteForecastRepository } from "../infrastructure/persistence/sqlite/sqlite-forecast.repository.js";
+import { weatherGatewayChain } from "../infrastructure/weather/weather-gateway.chain.js";
 ```
 
 ## Consequences
 
-- Clear place for new domains without a generic “layers” folder sprawl.
-- Import paths look like runtime ESM; keep `.ts` files as the only application sources until a bundler is introduced (not planned for MVP).
+- GraphQL and Fastify stay at the edge; business and scoring stay testable without HTTP.
+- Swapping SQLite or Open-Meteo means changing `infrastructure/` and composition in `api/app.ts`.
+- Import paths remain ESM-style `.js` suffixes in `.ts` sources.

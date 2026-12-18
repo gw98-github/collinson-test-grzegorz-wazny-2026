@@ -22,6 +22,10 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [Weather forecast persistence](#weather-forecast-persistence)
 - [Simplicity diagrams and doc cleanup](#simplicity-diagrams-and-doc-cleanup)
 - [Prisma 7 stable upgrade](#prisma-7-stable-upgrade)
+- [Layered architecture refactor](#layered-architecture-refactor)
+- [Layer naming and domain simplification](#layer-naming-and-domain-simplification)
+- [Patterns doc and config/types tidy](#patterns-doc-and-configtypes-tidy)
+- [Remove in-memory repository](#remove-in-memory-repository)
 
 ---
 
@@ -594,3 +598,86 @@ Use the newest stable version of prisma
 </details>
 
 **Summary:** Upgraded to **Prisma 7.10.1** (stable; not 8.x RC). Added [`prisma7.config.ts`](prisma7.config.ts) for datasource URL; removed `url` from `schema.prisma`. Runtime `PrismaClient` via `@prisma/adapter-better-sqlite3` in [`database.ts`](src/storage/sqlite/database.ts). Repository test uses `createPrismaClient()`. **ADR 005**, README, and architecture inspect section updated. `npm run ci` green.
+
+---
+
+## Layered architecture refactor
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Refactor the project into a clean, consistent structure based on Domain, Application, Infrastructure and API layers.
+
+Separate business logic, interfaces/ports, external providers, database adapters and GraphQL. Preserve existing functionality and tests. Update imports and dependencies accordingly.
+
+Keep it lightweight. Avoid unnecessary abstractions, new dependencies or business logic changes. Update project documentation.
+```
+
+</details>
+
+**Summary:** Reorganized `src/` into **domain** (types + scorers), **application** (ports, cache/search/ranking services, errors), **infrastructure** (config, SQLite, Open-Meteo, `ProviderChain`), and **api** (Fastify + GraphQL). Composition in [`api/app.ts`](src/api/app.ts); `searchLocations` receives `weather` from GraphQL context. **ADR 001**, architecture diagrams, README, and related ADR path links updated. `npm run ci` green (39 tests).
+
+---
+
+## Layer naming and domain simplification
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Refactor the current project structure according to the proposed simplified structure:
+1. Keep the four layers: API, Application, Domain and Infrastructure.
+2. Simplify Domain by removing unnecessary abstractions and base classes of there are any.
+3. Group related types and constants into clearly named .types.ts and .constants.ts files.
+4. Use consistent naming conventions: .service.ts, .scorer.ts, .repository.ts, .adapter.ts, .mapper.ts, .utils.ts.
+5. Remove duplicate or redundant interfaces, especially weather ports.
+6.  Group persistence implementations consistently (SQLite and in-memory).
+7. Preserve existing functionality, tests and dependency direction.
+
+Documentation:
+Create a new ADR documenting these architectural and naming conventions, including the reasoning behind them. Follow the existing ADR format and update relevant documentation indexes.
+
+Keep the architecture pragmatic and avoid unnecessary files, abstractions or dependencies. Do not introduce unrelated changes.
+```
+
+</details>
+
+**Summary:** Consolidated domain into `*.types.ts` / `*.constants.ts` / `scoring.utils.ts` and `domain/scorers/*.scorer.ts` with plain `ActivityScorer` (no base class). Single [`WeatherGateway`](src/application/ports/weather.gateway.ts) port; [`weather-gateway.chain.ts`](src/infrastructure/weather/weather-gateway.chain.ts). Persistence under `sqlite/` and `in-memory/`; `app.constants.ts` for tuneables. **ADR 006**; ADR README, 001, 004, 005, architecture, README updated. `npm run ci` green.
+
+---
+
+## Patterns doc and config/types tidy
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+1. minWeightCoverage should be in app.constants.ts
+2. Put types in domain to separated folder /types
+3. what is in memory repository for?
+4. please brefly describe what patterns did I use and why in @activity-weather-api/docs/engineering/architecture.md you can list them in the table with files, reasons etc. Reasons you can find in @activity-weather-api/NOTES.md and other docs
+```
+
+</details>
+
+**Summary:** Moved `scoring.minWeightCoverage` to [`app.constants.ts`](src/infrastructure/config/app.constants.ts); domain types under [`domain/types/`](src/domain/types/). Documented in-memory repo as test-only adapter in architecture patterns table + ADR 005. Added **Patterns used** table to [`architecture.md`](docs/engineering/architecture.md). `npm run ci` green.
+
+---
+
+## Remove in-memory repository
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+So remove In-memory repository too
+```
+
+</details>
+
+**Summary:** Deleted `infrastructure/persistence/in-memory/`. `ForecastCacheService` tests use an inline `ForecastRepository` stub in the test file. Architecture, ADR 005/006, README updated.

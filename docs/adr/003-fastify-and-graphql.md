@@ -10,7 +10,7 @@ The assignment requires Node.js and GraphQL. Fastify is the HTTP framework for t
 
 - **Fastify 5** as the HTTP server; **`buildApp()`** registers plugins and returns a configurable instance.
 - **Mercurius** as the GraphQL engine (official Fastify ecosystem).
-- GraphQL wiring in **`src/graphql/`** (TypeScript): `schema.ts`, `plugin.ts`, and Mercurius registration.
+- GraphQL wiring in **`src/api/graphql/`** (TypeScript): `schema.ts`, `plugin.ts`, and Mercurius registration.
 - **GraphiQL** enabled only when `NODE_ENV=development`.
 - Resolvers stay thin: delegate to services in domain folders (e.g. `ranking/`, `weather/`).
 

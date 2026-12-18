@@ -103,15 +103,15 @@ Rules:
     - Success ->return result (0, one or many cities/towns) [DONE]
     - Fail -> return Error that external api failed [DONE]
 - Add scoring tests [DONE]
-- Store data:
-  - What should I store?
-  - Which db I should take? SQL/NoSQL?
-- Refreshing data:
-  - How do I refresh the data?
-  - How often?
+- Store data: [DONE]
+  - What should I store? [DONE]
+  - Which db I should take? SQL/NoSQL? [DONE]
+- Refreshing data: [DONE]
+  - How do I refresh the data? [DONE]
+  - How often? [DONE]
   - What I do with old data?
-  - What if external API failed?
-- Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc.
+  - What if external API failed? [DONE]
+- Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc. [DONE]
 - Add integration tests
 - Optimize app, cover edge cases etc.
 
@@ -160,3 +160,36 @@ Rules:
 - handling a greater number of cases with external API
 
 **I decide to go with option 2 - It gives me a better opportunity to showcase my skills :D**
+
+## 8. Storing data
+
+When it comes to storing data we can go with many different directions. The main questions are:
+
+1. Why we want to store data?
+2. What do we want to store?
+3. What db do we want to choose and why?
+
+### Why we want to store data?
+
+The simplest solution is to not save anything.
+But in real live it is all about business criteria, cost, restrictions and time.
+
+When external API has rate limiters or similar boundaries we need to store data to let api be functional. Similarly if it is slow and we want to speed up the time of our API.
+
+When external API is expensive we would like to minimize a number requests to it. That will lower the costs. In that case good idea would be to create a list of cities with coordinates to not call geo-location API every time.
+
+All those things are different factors that naturally force us to create a data structure and set up a database.
+
+### What do we want to store?
+
+In our case there are two main things - location and forecast weather. So naturally we want to safe those 2 things. We want to connect them because that's the case of this API - for location -> get weather score. To calculate score we need weather params used in the logic, so thats why we save them. Score is also good to be saved, but a source of true are params, not score, so in the future it can be updated.
+
+In our case it is simple relation 1 to many, so I've chosen SQL db instead of NoSQL.
+
+### What db do we want to choose and why?
+
+It really depends on how many users do we have, what options do we need, what kind of data do we want to store etc. In this case I used sqlite just because it is the simplest. :) However, this can be easily changed with Postgres or other SQL dbs.
+
+## 9. Removing old data
+
+It really depends. Imho for this task there is no special need to clear this data, since we don't know the traffic, but I'll add a simple cleanup worker that works in the background as a showcase.

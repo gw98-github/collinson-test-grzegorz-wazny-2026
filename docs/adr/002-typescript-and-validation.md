@@ -16,7 +16,7 @@ The assessment must be TypeScript. Runtime validation is needed for config and f
 - Prefer **`import type`** for type-only imports (ESLint enforced).
 - Avoid `any`; use `unknown` and narrow when needed.
 
-GraphQL scalar validation may use Zod in resolver boundaries or dedicated mappers; do not maintain parallel hand-written types that drift from schemas.
+GraphQL arguments are validated with Zod in resolver boundaries (`src/graphql/validation/schemas.ts`, `parse-args.ts`); inferred types feed services. Do not maintain parallel hand-written arg types that drift from schemas.
 
 ## Consequences
 

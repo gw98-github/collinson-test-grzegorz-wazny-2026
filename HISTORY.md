@@ -10,6 +10,12 @@ Lightweight log of prompts and decisions. New entries are appended for each proj
 - [London skiing MVP](#london-skiing-mvp)
 - [Four activities, no rank, no weathercode](#four-activities-no-rank-no-weathercode)
 - [Template Method and scorer registry](#template-method-and-scorer-registry)
+- [Location search and weather providers](#location-search-and-weather-providers)
+- [Geocoding cities/towns filter](#geocoding-citiestowns-filter)
+- [Empty search vs provider errors](#empty-search-vs-provider-errors)
+- [Dynamic location and Zod validation](#dynamic-location-and-zod-validation)
+- [ForecastLocation rankings input and Zod issue type](#forecastlocation-rankings-input-and-zod-issue-type)
+- [Search result display names](#search-result-display-names)
 
 ---
 
@@ -373,3 +379,100 @@ Round the score to whole numbers
 </details>
 
 **Summary:** Moved scoring into `src/activities/` (`ActivityScorerBase` template method + per-activity strategies and registry). `getActivityRankings` iterates `getAllScorers()` only. Partial factors use `scoringConfig.minWeightCoverage` (0.75), renormalized weighted average, and integer rounding; `score` may be null in API types and GraphQL.
+
+---
+
+## Location search and weather providers
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Implement Location search + weather provider architecture: GraphQL searchLocations, WeatherProvider port + Open-Meteo adapter, ProviderChain (CoR), LocationNotFoundError, refactor forecast through chain.
+```
+
+</details>
+
+**Summary:** Added `searchLocations` GraphQL query and `src/weather/providers/` (abstract `WeatherProvider`, `OpenMeteoAdapter`, `ProviderChain` with TODO for more providers). Unified `Location` type; rankings fetch forecast via `weatherProviderChain`. Zero geocoding hits throw `LocationNotFoundError`, mapped to `LOCATION_NOT_FOUND` in GraphQL.
+
+---
+
+## Geocoding cities/towns filter
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Filter geocoding to cities and towns (GeoNames feature codes): allowlist PPL/PPLA*/PPLC/PPLG/PPLL, filter in our API (Open-Meteo has no feature_code param), over-fetch 50 then slice to client count; config for defaults.
+```
+
+</details>
+
+**Summary:** Open-Meteo cannot filter by feature code; added `geonames-populated-place-codes` allowlist and post-filter in `geocoding.mapper`. Adapter requests `providerFetchCount` (50) rows, returns up to client `count` (`geocodingConfig.defaultResultCount` default). Empty after filter still returns `LOCATION_NOT_FOUND`.
+
+---
+
+## Empty search vs provider errors
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+Do not send error when not found a city if external API was correct but no data; return empty list. Add handler for external API fail / 429 and other errors in the reply.
+```
+
+</details>
+
+**Summary:** `searchLocations` returns `[]` when geocoding succeeds with no populated places (or empty query). Replaced `LocationNotFoundError` with `WeatherProviderError` for upstream HTTP failures; GraphQL maps it to `WEATHER_PROVIDER_ERROR` with `upstreamStatus` (HTTP 429 when applicable).
+
+---
+
+## Dynamic location and Zod validation
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+execute the plan
+```
+
+</details>
+
+**Summary:** Removed hardcoded London (`src/locations/london.ts`). `searchLocations` returns slim **`PlaceRef`** (`name`, `latitude`, `longitude`); `activityRankings(location: ActivityLocationInput!)` takes client coordinates from search. Forecast port uses **`ForecastLocation`** (lat/lon only). Zod schemas + `ValidationError` → GraphQL **`BAD_USER_INPUT`** with `issues` (HTTP 400). Updated README and ADR 002.
+
+---
+
+## ForecastLocation rankings input and Zod issue type
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+1. Fix ZodIssue deprecated in validation.error.ts
+2. city name is not needed in activityRankings, use ForecastLocation
+```
+
+</details>
+
+**Summary:** `ValidationError.issues` typed as `z.core.$ZodIssue[]` (Zod 4). `activityRankings` input is **`ForecastLocationInput`** (latitude/longitude only); rankings response `location` label is `"lat,lon"`. Shared `forecastLocationSchema` in GraphQL validation.
+
+---
+
+## Search result display names
+
+<details>
+
+<summary>Prompt</summary>
+
+```
+When there is more than one result in searchLocations, return name as "name, country, admin1, admin2, admin3, admin4" skipping missing fields.
+```
+
+</details>
+
+**Summary:** Extended Open-Meteo geocoding types with `admin2`–`admin4`. `formatPlaceDisplayName` joins non-empty parts; mapper applies it when the filtered result set has length &gt; 1, otherwise returns plain `name`.

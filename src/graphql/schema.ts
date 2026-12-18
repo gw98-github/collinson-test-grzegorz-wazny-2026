@@ -1,6 +1,8 @@
 import { ACTIVITIES } from "../domain/activity.js";
+import { geocodingConfig } from "../config/geocoding.js";
 
 const activityEnum = ACTIVITIES.join("\n    ");
+const defaultSearchCount = geocodingConfig.defaultResultCount;
 
 export const typeDefs = /* GraphQL */ `
   enum Activity {
@@ -23,8 +25,20 @@ export const typeDefs = /* GraphQL */ `
     activities: [ActivityRanking!]!
   }
 
+  type PlaceRef {
+    name: String!
+    latitude: Float!
+    longitude: Float!
+  }
+
+  input ForecastLocationInput {
+    latitude: Float!
+    longitude: Float!
+  }
+
   type Query {
     health: String!
-    activityRankings: ActivityRankings!
+    searchLocations(name: String!, count: Int = ${defaultSearchCount}): [PlaceRef!]!
+    activityRankings(location: ForecastLocationInput!): ActivityRankings!
   }
 `;

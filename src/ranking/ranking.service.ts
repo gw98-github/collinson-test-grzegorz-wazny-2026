@@ -1,14 +1,21 @@
 import type { ActivityRankingsResult } from "../domain/ranking.types.js";
+import type { ForecastLocation } from "../domain/forecast-location.js";
 import { getAllScorers } from "../activities/registry.js";
-import { LONDON } from "../locations/london.js";
-import { fetchDailyForecast } from "../weather/open-meteo.client.js";
+import { weatherProviderChain } from "../weather/providers/provider-chain.js";
 
-export async function getActivityRankings(): Promise<ActivityRankingsResult> {
-  const forecast = await fetchDailyForecast(LONDON);
+function formatForecastLocationLabel(location: ForecastLocation): string {
+  return `${location.latitude},${location.longitude}`;
+}
+
+export async function getActivityRankings(
+  location: ForecastLocation,
+): Promise<ActivityRankingsResult> {
+  const forecast = await weatherProviderChain.fetchDailyForecast(location);
+  const locationLabel = formatForecastLocationLabel(location);
 
   const activities = getAllScorers().map((scorer) => ({
     activity: scorer.activity,
-    location: LONDON.name,
+    location: locationLabel,
     days: forecast.map((day) => ({
       date: day.date,
       score: scorer.compute(day),
@@ -16,7 +23,7 @@ export async function getActivityRankings(): Promise<ActivityRankingsResult> {
   }));
 
   return {
-    location: LONDON.name,
+    location: locationLabel,
     activities,
   };
 }

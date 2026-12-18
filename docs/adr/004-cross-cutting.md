@@ -19,9 +19,9 @@ Cross-cutting concerns should stay minimal but consistent across the codebase.
 
 ### Errors
 
-- **GraphQL:** map domain failures to `MercuriusError` or clear GraphQL errors with stable messages; avoid leaking stack traces to clients in production.
+- **GraphQL:** map domain failures to `GraphQLError` with stable `extensions.code` in `graphql/errors.ts`; avoid leaking stack traces to clients in production.
 - **Validation:** Zod failures → 400-style semantics for HTTP routes; GraphQL → `BAD_USER_INPUT` style extensions where appropriate.
-- Centralize reusable error types when more than one module needs them.
+- Reusable domain error classes live under `src/errors/` (e.g. `WeatherProviderError` for upstream HTTP failures).
 
 ### Testing
 

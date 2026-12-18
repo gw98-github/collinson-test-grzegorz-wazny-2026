@@ -1,5 +1,5 @@
 import type { Activity } from "../domain/activity.js";
-import type { DailyForecastSlice } from "../weather/open-meteo.types.js";
+import type { DailyForecastSlice } from "../weather/daily-forecast.types.js";
 import { getScorer } from "./registry.js";
 
 export function computeActivityScore(

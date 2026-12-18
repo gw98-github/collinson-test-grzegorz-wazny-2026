@@ -99,11 +99,11 @@ Rules:
 
 - Finalize business requirements:
   - Extend API with all missing activities [DONE]
-  - Add an API request that provides location data:
-    - Success ->return result (one or many cities/towns)
-    - Fail -> return Error that city/town wasn't found
+  - Add an API request that provides location data: [DONE]
+    - Success ->return result (0, one or many cities/towns) [DONE]
+    - Fail -> return Error that external api failed [DONE]
 - Add scoring tests
-- Create Error handlers - External API Error + reason, Internal Error etc.
+- Create Error handlers - External API Error + reason, Internal Error, GraphQL Error etc.
 - Store data:
   - What should I store?
   - Which db I should take? SQL/NoSQL?

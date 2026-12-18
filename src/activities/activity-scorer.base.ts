@@ -1,5 +1,5 @@
 import type { Activity } from "../domain/activity.js";
-import type { DailyForecastSlice } from "../weather/open-meteo.types.js";
+import type { DailyForecastSlice } from "../weather/daily-forecast.types.js";
 import { weightedScoreFromFactors } from "./weighted-score.js";
 
 // Template method: subclasses supply weights + normalized factors; base applies coverage + weighted average.

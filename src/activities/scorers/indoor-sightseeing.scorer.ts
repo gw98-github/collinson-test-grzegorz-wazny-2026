@@ -1,4 +1,4 @@
-import type { DailyForecastSlice } from "../../weather/open-meteo.types.js";
+import type { DailyForecastSlice } from "../../weather/daily-forecast.types.js";
 import { ActivityScorerBase } from "../activity-scorer.base.js";
 import { clamp } from "../weighted-score.js";
 import type { OutdoorSightseeingScorer } from "./outdoor-sightseeing.scorer.js";
